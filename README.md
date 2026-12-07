@@ -3,6 +3,10 @@
 A production-ready, SEO-optimized static site for **mouselatencytest.com** that measures mouse
 click latency, clicks per second, and estimated polling rate in the browser.
 
+- **Live site:** https://mouselatencytest.com
+- **GitHub:** https://github.com/fiyanix2/mouselatencytest.com
+- **Cloudflare Pages project:** `mouse-latency-test` (production branch `main`, output `dist`)
+
 Built with Astro 5, Tailwind CSS 4, and vanilla JavaScript using high-resolution
 `performance.now()` timers. No backend, no cookies required for the test, 100% client-side.
 
