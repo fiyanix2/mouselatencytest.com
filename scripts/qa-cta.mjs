@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+await page.goto('http://localhost:4321/', { waitUntil: 'networkidle' });
+const cta = page.locator('a.cta-button');
+console.log('COLOR', await cta.evaluate((el) => getComputedStyle(el).color), 'TEXT', await cta.innerText());
+await page.locator('a.cta-button').scrollIntoViewIfNeeded();
+const card = page.locator('a.cta-button').locator('xpath=..');
+await card.screenshot({ path: 'C:/Users/mdabd/OpenBot/Agents/agent-960c601b-3625-46fa-93af-28d09498a0e1/screenshots/cta-fixed.png' });
+await browser.close();
