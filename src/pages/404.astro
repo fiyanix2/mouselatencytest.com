@@ -1,0 +1,35 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+  title="Page Not Found"
+  description="The page you were looking for could not be found. Return to Mouse Latency Test to measure your mouse click latency and polling rate."
+  path="/404"
+  noindex={true}
+>
+  <section class="container-page flex min-h-[70vh] flex-col items-center justify-center py-20 text-center">
+    <p class="font-mono text-sm font-semibold tracking-widest text-emerald-600">404</p>
+    <h1 class="mt-4 max-w-xl text-3xl font-semibold tracking-[-0.025em] text-ink sm:text-4xl">
+      This click led nowhere
+    </h1>
+    <p class="mt-4 max-w-md text-base leading-relaxed text-slate-600">
+      The page you are looking for has moved or never existed. The latency test is still right where
+      you left it.
+    </p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a href="/" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+        <svg viewBox="0 0 16 16" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M3 8h10M7 4L3 8l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        Back to home
+      </a>
+      <a href="/#test" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50">
+        Open the latency test
+      </a>
+    </div>
+    <div class="mt-12 grid w-full max-w-md grid-cols-3 gap-3 text-xs text-slate-400" aria-hidden="true">
+      <span class="rounded-lg border border-slate-200 bg-white px-3 py-4 font-mono">0.0 ms</span>
+      <span class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-4 font-mono text-emerald-700">6.4 ms</span>
+      <span class="rounded-lg border border-slate-200 bg-white px-3 py-4 font-mono">— ms</span>
+    </div>
+  </section>
+</Layout>

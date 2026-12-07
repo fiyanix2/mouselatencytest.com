@@ -1,0 +1,82 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { site } from '../config';
+---
+
+<Layout
+  title="About"
+  description="About Mouse Latency Test: a free, privacy-first browser tool for measuring click latency and polling rate, built for gamers, developers, and reviewers."
+  path="/about"
+>
+  <section class="border-b border-slate-100 bg-gradient-to-b from-emerald-50/50 to-white">
+    <div class="container-page py-12 sm:py-16">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">About us</p>
+        <h1 class="mt-3 text-3xl font-semibold tracking-[-0.025em] text-ink sm:text-4xl">
+          A clearer way to measure mouse performance
+        </h1>
+        <p class="mt-4 text-base leading-relaxed text-slate-600">
+          Mouse Latency Test exists to answer one practical question: does your mouse feel as fast as
+          it should? No installs, no accounts, no data collection.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-page py-12 sm:py-16">
+    <div class="prose-legal mx-auto max-w-3xl">
+      <h2 id="mission" class="mt-0">Our mission</h2>
+      <p>
+        Most people never measure their mouse. They notice that aiming feels inconsistent, that a
+        click lands late, or that a new wireless mouse feels worse than the old wired one — but they
+        have no quick way to confirm it. Dedicated hardware latency testers cost money and need
+        specialist knowledge. Our goal is to make a useful first measurement available to anyone with
+        a browser, in seconds, for free.
+      </p>
+      <p>
+        We also believe tools should be honest about their limits. A browser can see when an event is
+        delivered and when the next frame is painted; it cannot see inside your mouse switch. Every
+        number on this site is labelled as browser-level latency for that reason, and we explain what
+        that means instead of presenting a rough estimate as laboratory data.
+      </p>
+
+      <h2 id="who-its-for">Who it is for</h2>
+      <ul>
+        <li><strong>Gamers</strong> checking whether a new mouse, cable, or polling setting improved click response before a ranked session.</li>
+        <li><strong>Developers</strong> validating input handling on a web app or comparing pointer behaviour across browsers and operating systems.</li>
+        <li><strong>Hardware reviewers</strong> adding an accessible, reproducible sanity check alongside measured sensor and switch data.</li>
+        <li><strong>Everyday users</strong> troubleshooting a mouse that feels delayed, heavy, or unreliable on a work laptop.</li>
+      </ul>
+
+      <h2 id="methodology">Methodology</h2>
+      <p>
+        The test listens for standard pointer events. For each click it records the event timestamp,
+        waits for the next animation frame, and reports the difference as click-to-screen latency.
+        That figure includes operating system input handling, browser processing, and display refresh,
+        so it reflects the delay you actually experience rather than the switch alone. Averaging
+        several clicks smooths out scheduling noise.
+      </p>
+      <p>
+        Polling rate is estimated separately from the timestamps of pointer movement events, using
+        coalesced events where the browser exposes them. The measured interval is mapped to the
+        nearest common rate — 125, 250, 500, 1000, 2000, 4000, or 8000 Hz — which is why the reading
+        can be less precise on high-refresh, high-load systems.
+      </p>
+
+      <h2 id="privacy">Privacy by design</h2>
+      <p>
+        All measurement logic runs locally in your browser. Click timings, movement samples, and
+        results are never transmitted to a server, never stored, and disappear when you close the
+        page. See our <a href="/privacy-policy">Privacy Policy</a> for details on hosting logs and
+        advertising, and our <a href="/disclaimer">Disclaimer</a> for the limits of the results.
+      </p>
+
+      <h2 id="contact">Get in touch</h2>
+      <p>
+        Found a bug, a browser where the test misbehaves, or a benchmark range that looks wrong? We
+        welcome corrections. Reach us through the <a href="/contact">contact page</a> or email
+        <a href={`mailto:${site.email}`}>{site.email}</a>.
+      </p>
+    </div>
+  </div>
+</Layout>

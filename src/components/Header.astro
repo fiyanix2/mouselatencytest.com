@@ -1,0 +1,128 @@
+---
+import { navLinks, site } from '../config';
+
+const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+---
+
+<header
+  id="site-header"
+  class="sticky top-0 z-50 border-b border-rule/80 bg-white/85 backdrop-blur-md transition-shadow duration-300 supports-[backdrop-filter]:bg-white/75"
+>
+  <div class="container-page flex h-16 items-center justify-between gap-6 md:h-[4.5rem]">
+    <a href="/" class="group flex items-center gap-2.5" aria-label={`${site.name} home`}>
+      <span
+        class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-sm ring-1 ring-emerald-600/20 transition-transform duration-300 group-hover:-rotate-6"
+      >
+        <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 text-white" aria-hidden="true">
+          <rect x="7" y="2.5" width="10" height="15.5" rx="5" stroke="currentColor" stroke-width="1.8" />
+          <path d="M12 2.5v6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span class="text-[0.9375rem] font-semibold tracking-tight text-ink sm:text-base">
+        Mouse Latency Test
+      </span>
+    </a>
+
+    <nav aria-label="Main navigation" class="hidden md:block">
+      <ul class="flex items-center gap-1">
+        {
+          navLinks.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                aria-current={isActive(link.href) ? 'page' : undefined}
+                class:list={[
+                  'relative rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  isActive(link.href)
+                    ? 'text-emerald-700'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-ink',
+                ]}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <button
+      id="menu-toggle"
+      type="button"
+      class="-mr-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-ink md:hidden"
+      aria-controls="mobile-menu"
+      aria-expanded="false"
+      aria-label="Open navigation menu"
+    >
+      <svg id="icon-open" viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      <svg id="icon-close" viewBox="0 0 24 24" fill="none" class="hidden h-5 w-5" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <div id="mobile-menu" class="hidden border-t border-rule bg-white md:hidden">
+    <nav aria-label="Mobile navigation" class="container-page py-3">
+      <ul class="flex flex-col">
+        {
+          navLinks.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                aria-current={isActive(link.href) ? 'page' : undefined}
+                class:list={[
+                  'flex items-center justify-between rounded-lg px-3 py-3 text-sm font-medium transition-colors',
+                  isActive(link.href)
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-ink',
+                ]}
+              >
+                {link.label}
+                <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 opacity-40" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
+                </svg>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.getElementById('site-header');
+  const toggle = document.getElementById('menu-toggle');
+  const menu = document.getElementById('mobile-menu');
+  const iconOpen = document.getElementById('icon-open');
+  const iconClose = document.getElementById('icon-close');
+
+  const onScroll = () => {
+    if (!header) return;
+    header.classList.toggle('shadow-[0_4px_20px_-8px_rgba(15,23,42,0.16)]', window.scrollY > 8);
+  };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const setMenu = (open: boolean) => {
+    if (!menu || !toggle || !iconOpen || !iconClose) return;
+    menu.classList.toggle('hidden', !open);
+    iconOpen.classList.toggle('hidden', open);
+    iconClose.classList.toggle('hidden', !open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  };
+
+  toggle?.addEventListener('click', () => {
+    setMenu(menu?.classList.contains('hidden') ?? true);
+  });
+
+  menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setMenu(false);
+  });
+</script>

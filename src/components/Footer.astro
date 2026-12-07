@@ -1,0 +1,72 @@
+---
+import { site } from '../config';
+const year = 2026;
+const quickLinks = [
+  { label: 'Home', href: '/' },
+  { label: 'Mouse Latency Test', href: '/#test' },
+  { label: 'About', href: '/about' },
+  { label: 'Contact', href: '/contact' },
+];
+const legalLinks = [
+  { label: 'Privacy Policy', href: '/privacy-policy' },
+  { label: 'Disclaimer', href: '/disclaimer' },
+];
+---
+
+<footer class="mt-24 bg-graphite text-slate-300">
+  <div class="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-14">
+    <div class="max-w-sm">
+      <a href="/" class="flex items-center gap-2.5" aria-label={`${site.name} home`}>
+        <span class="grid h-9 w-9 place-items-center rounded-lg bg-emerald-500/15 ring-1 ring-emerald-400/30">
+          <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 text-emerald-400" aria-hidden="true">
+            <rect x="7" y="2.5" width="10" height="15.5" rx="5" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 2.5v6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="text-base font-semibold text-white">{site.name}</span>
+      </a>
+      <p class="mt-4 text-sm leading-relaxed text-slate-400">
+        A free, browser-based tool to check mouse click latency, polling rate, and response time.
+        No downloads, no sign-up — every measurement runs locally on your device.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Quick links</h2>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        {
+          quickLinks.map((link) => (
+            <li>
+              <a href={link.href} class="text-slate-300 transition-colors hover:text-emerald-400">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Legal</h2>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        {
+          legalLinks.map((link) => (
+            <li>
+              <a href={link.href} class="text-slate-300 transition-colors hover:text-emerald-400">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a href={`mailto:${site.email}`} class="text-slate-300 transition-colors hover:text-emerald-400">
+            {site.email}
+          </a>
+        </li>
+      </ul>
+      <p class="mt-6 text-xs leading-relaxed text-slate-500">
+        &copy; {year} {site.domain} — All Rights Reserved
+      </p>
+    </div>
+  </div>
+</footer>

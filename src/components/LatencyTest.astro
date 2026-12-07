@@ -1,0 +1,485 @@
+---
+// Interactive latency test. All measurement runs locally in the browser.
+---
+
+<section id="test" class="scroll-mt-24">
+  <div
+    class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad"
+    aria-labelledby="tool-heading"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-7">
+      <div class="flex items-center gap-2.5">
+        <span id="status-dot" class="relative flex h-2 w-2">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
+          <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        </span>
+        <h2 id="tool-heading" class="text-sm font-semibold text-ink">Live latency test</h2>
+        <span id="status-label" class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">
+          Ready
+        </span>
+      </div>
+      <p class="text-xs text-slate-500">
+        Runs 100% in your browser · nothing is uploaded
+      </p>
+    </div>
+
+    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
+      <!-- Test pad -->
+      <div class="flex flex-col">
+        <div
+          id="pad"
+          role="button"
+          tabindex="0"
+          aria-label="Click test pad. Click or press Space repeatedly to measure click latency."
+          class="group relative isolate flex min-h-[300px] flex-1 cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-xl bg-slate-900 text-center outline-none ring-emerald-400/60 transition-[box-shadow,transform] duration-200 focus-visible:ring-4 sm:min-h-[340px]"
+          style="background-image: radial-gradient(circle at 1px 1px, rgba(148,163,184,0.22) 1px, transparent 0); background-size: 22px 22px;"
+        >
+          <div id="pad-flash" class="pointer-events-none absolute inset-0 z-0 bg-emerald-400 opacity-0"></div>
+
+          <div id="pad-idle" class="relative z-10 px-6">
+            <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+              <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7 text-emerald-400" aria-hidden="true">
+                <rect x="7" y="2.5" width="10" height="15.5" rx="5" stroke="currentColor" stroke-width="1.6" />
+                <path d="M12 2.5v6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M9 21h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.5" />
+              </svg>
+            </span>
+            <p class="mt-4 text-lg font-semibold text-white">Click anywhere on this pad</p>
+            <p class="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-slate-400">
+              Click repeatedly to measure click-to-screen latency. Move your cursor across the pad to
+              estimate polling rate.
+            </p>
+          </div>
+
+          <p id="pad-counter" class="relative z-10 mt-5 hidden font-mono text-xs tracking-wide text-slate-400"></p>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-center justify-between gap-3 text-xs">
+            <p id="progress-label" class="text-slate-500">Click at least 5 times for a reliable average</p>
+            <span id="progress-count" class="font-mono text-slate-500">0 / 5</span>
+          </div>
+          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Clicks collected" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="progress-bar-wrap">
+            <div id="progress-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-[width] duration-300"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="flex flex-col">
+        <div class="rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Last click latency</p>
+            <span id="rating-badge" class="invisible rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold">—</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="last-latency" class="font-mono text-[2.75rem] font-semibold leading-none tracking-tight text-ink">—</span>
+            <span class="text-sm font-medium text-slate-500">ms</span>
+          </div>
+          <p id="rating-text" class="mt-2 min-h-[1.25rem] text-xs leading-relaxed text-slate-500">
+            Your first click starts the measurement.
+          </p>
+
+          <dl class="mt-5 grid grid-cols-2 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Average</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="avg-latency">—</span><span class="ml-0.5 text-xs font-medium text-slate-500">ms</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Best</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="best-latency">—</span><span class="ml-0.5 text-xs font-medium text-slate-500">ms</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Clicks / sec</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="cps">0.0</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Polling rate</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="polling">—</span><span id="polling-unit" class="ml-0.5 text-xs font-medium text-slate-500">Hz</span></dd>
+            </div>
+          </dl>
+
+          <div class="mt-5 flex gap-2.5">
+            <button
+              id="start-btn"
+              type="button"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-emerald-600 active:bg-emerald-800"
+            >
+              <svg viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4.5 2.6a.9.9 0 011.37-.77l7 4.9a.9.9 0 010 1.54l-7 4.9A.9.9 0 014.5 12.4V2.6z" /></svg>
+              Start Test
+            </button>
+            <button
+              id="reset-btn"
+              type="button"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+            >
+              <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+                <path d="M4 10a6 6 0 101.8-4.3M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Reset
+            </button>
+          </div>
+
+          <p class="mt-4 text-[0.6875rem] leading-relaxed text-slate-500">
+            Results reflect browser-level latency; hardware-level measurement requires specialized tools.
+          </p>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-slate-600">Recent clicks</h3>
+            <span class="text-[0.6875rem] text-slate-500">last 20 · ms</span>
+          </div>
+          <canvas id="latency-chart" height="88" class="mt-2 block h-[88px] w-full" aria-label="Bar chart of your last 20 click latency measurements" role="img"></canvas>
+          <p id="chart-empty" class="mt-2 text-center text-xs text-slate-500">Your measurements will appear here.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-paper-2 px-5 py-3.5 text-[0.6875rem] sm:px-7">
+      <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Excellent &lt; 10 ms</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-teal-700"><span class="h-2 w-2 rounded-full bg-teal-600"></span>Good 10–20 ms</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-amber-700"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Average 20–40 ms</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-red-700"><span class="h-2 w-2 rounded-full bg-red-600"></span>Poor &gt; 40 ms</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  #pad.is-active {
+    box-shadow: inset 0 0 0 2px rgb(16 185 129 / 0.45), 0 0 0 6px rgb(16 185 129 / 0.08);
+  }
+  #pad.is-flashing #pad-flash {
+    animation: pad-flash 480ms ease-out;
+  }
+  .ripple {
+    position: absolute;
+    z-index: 5;
+    width: 120px;
+    height: 120px;
+    border-radius: 9999px;
+    border: 2px solid rgb(52 211 153 / 0.8);
+    background: radial-gradient(circle, rgb(16 185 129 / 0.35), transparent 70%);
+    pointer-events: none;
+    animation: ripple-out 620ms ease-out forwards;
+  }
+  .badge-pop {
+    animation: score-pop 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+</style>
+
+<script>
+  const pad = document.getElementById('pad');
+  const padFlash = document.getElementById('pad-flash');
+  const padIdle = document.getElementById('pad-idle');
+  const padCounter = document.getElementById('pad-counter');
+  const statusDot = document.getElementById('status-dot');
+  const statusLabel = document.getElementById('status-label');
+  const lastEl = document.getElementById('last-latency');
+  const avgEl = document.getElementById('avg-latency');
+  const bestEl = document.getElementById('best-latency');
+  const cpsEl = document.getElementById('cps');
+  const pollingEl = document.getElementById('polling');
+  const pollingUnit = document.getElementById('polling-unit');
+  const badge = document.getElementById('rating-badge');
+  const ratingText = document.getElementById('rating-text');
+  const startBtn = document.getElementById('start-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const progressBar = document.getElementById('progress-bar');
+  const progressBarWrap = document.getElementById('progress-bar-wrap');
+  const progressCount = document.getElementById('progress-count');
+  const progressLabel = document.getElementById('progress-label');
+  const canvas = document.getElementById('latency-chart');
+  const chartEmpty = document.getElementById('chart-empty');
+
+  /** @type {number[]} */
+  let latencies = [];
+  /** @type {number[]} */
+  let clickTimes = [];
+  /** @type {number[]} */
+  let moveDeltas = [];
+  let lastMove = 0;
+  let running = false;
+  let pollValue = null;
+  const MAX_SAMPLES = 200;
+  const CHART_SAMPLES = 20;
+
+  const RATINGS = [
+    { max: 10, label: 'Excellent', color: '#059669', bg: '#ecfdf5', text: '#065f46' },
+    { max: 20, label: 'Good', color: '#0d9488', bg: '#f0fdfa', text: '#115e59' },
+    { max: 40, label: 'Average', color: '#d97706', bg: '#fffbeb', text: '#92400e' },
+    { max: Infinity, label: 'Poor', color: '#dc2626', bg: '#fef2f2', text: '#991b1b' },
+  ];
+
+  const ratingFor = (ms) => RATINGS.find((r) => ms < r.max) || RATINGS[3];
+
+  const formatMs = (ms) => (ms === null || Number.isNaN(ms) ? '—' : ms < 10 ? ms.toFixed(2) : ms.toFixed(1));
+
+  function setStatus(state) {
+    const map = {
+      idle: ['Ready', 'bg-slate-100 text-slate-500'],
+      running: ['Testing', 'bg-emerald-50 text-emerald-700'],
+    };
+    const [label, cls] = map[state] || map.idle;
+    statusLabel.textContent = label;
+    statusLabel.className =
+      'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide ' + cls;
+    if (statusDot) {
+      const ping = statusDot.querySelector('.animate-ping');
+      const dot = statusDot.querySelector('.relative');
+      const active = state === 'running';
+      if (ping) ping.style.display = active ? '' : 'none';
+      if (dot) dot.className = 'relative inline-flex h-2 w-2 rounded-full ' + (active ? 'bg-emerald-500' : 'bg-slate-400');
+    }
+  }
+
+  function setProgress(n) {
+    const capped = Math.min(n, 5);
+    progressBar.style.width = (Math.min(n, 5) / 5) * 100 + '%';
+    progressCount.textContent = capped + ' / 5';
+    progressBarWrap.setAttribute('aria-valuenow', String(capped));
+    if (n >= 5) {
+      progressLabel.textContent = 'Average is now based on a reliable sample';
+      progressLabel.classList.add('text-emerald-700');
+    } else {
+      progressLabel.textContent = 'Click at least 5 times for a reliable average';
+      progressLabel.classList.remove('text-emerald-700');
+    }
+  }
+
+  function paintBadge(ms) {
+    const r = ratingFor(ms);
+    badge.textContent = r.label;
+    badge.style.background = r.bg;
+    badge.style.color = r.text;
+    badge.classList.remove('invisible', 'badge-pop');
+    void badge.offsetWidth;
+    badge.classList.add('badge-pop');
+    badge.setAttribute('aria-label', 'Rating: ' + r.label);
+    ratingText.textContent =
+      r.label === 'Excellent'
+        ? 'Very low click-to-screen delay — competitive-grade responsiveness.'
+        : r.label === 'Good'
+          ? 'Low latency. Well suited to fast-paced games and precise work.'
+          : r.label === 'Average'
+            ? 'Noticeable delay. Check polling rate, display refresh, and wireless settings.'
+            : 'High delay. Try a wired connection, close background apps, or check drivers.';
+  }
+
+  function updateStats() {
+    if (!latencies.length) return;
+    const last = latencies[latencies.length - 1];
+    const avg = latencies.reduce((a, b) => a + b, 0) / latencies.length;
+    const best = Math.min(...latencies);
+
+    lastEl.textContent = formatMs(last);
+    avgEl.textContent = formatMs(avg);
+    bestEl.textContent = formatMs(best);
+    paintBadge(last);
+
+    padCounter.textContent = latencies.length + (latencies.length === 1 ? ' sample' : ' samples');
+    padCounter.classList.remove('hidden');
+
+    setProgress(latencies.length);
+    drawChart();
+  }
+
+  function updateCps() {
+    const now = performance.now();
+    const recent = clickTimes.filter((t) => now - t <= 1000);
+    cpsEl.textContent = recent.length.toFixed(1);
+  }
+
+  function drawChart() {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth;
+    const cssH = 88;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const data = latencies.slice(-CHART_SAMPLES);
+    chartEmpty.hidden = data.length > 0;
+    if (!data.length) return;
+
+    const maxVal = Math.max(...data, 10);
+    const topPad = 8;
+    const bottomPad = 4;
+    const usableH = cssH - topPad - bottomPad;
+    const gap = 4;
+    const barW = Math.max(3, (cssW - gap * (CHART_SAMPLES - 1)) / CHART_SAMPLES);
+    const offset = cssW - (barW + gap) * data.length + gap;
+
+    data.forEach((value, i) => {
+      const h = Math.max(3, (value / maxVal) * usableH);
+      const x = offset + i * (barW + gap);
+      const y = topPad + (usableH - h);
+      const r = ratingFor(value);
+      ctx.fillStyle = i === data.length - 1 ? '#059669' : r.color;
+      ctx.globalAlpha = i === data.length - 1 ? 1 : 0.55;
+      const radius = Math.min(3, barW / 2, h / 2);
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, barW, h, [radius, radius, 2, 2]);
+      } else {
+        ctx.rect(x, y, barW, h);
+      }
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function rippleAt(x, y) {
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.left = x + 'px';
+    ripple.style.top = y + 'px';
+    pad.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 650);
+  }
+
+  function flashPad() {
+    pad.classList.remove('is-flashing');
+    void pad.offsetWidth;
+    pad.classList.add('is-flashing');
+  }
+
+  function startTest() {
+    latencies = [];
+    clickTimes = [];
+    moveDeltas = [];
+    pollValue = null;
+    running = true;
+    lastEl.textContent = '—';
+    avgEl.textContent = '—';
+    bestEl.textContent = '—';
+    pollingEl.textContent = '—';
+    pollingUnit.classList.remove('hidden');
+    cpsEl.textContent = '0.0';
+    padCounter.classList.add('hidden');
+    badge.classList.add('invisible');
+    badge.style.background = '';
+    ratingText.textContent = 'Click the pad to take your first measurement.';
+    setProgress(0);
+    setStatus('running');
+    pad.classList.add('is-active');
+    padIdle.classList.add('opacity-40', 'transition-opacity');
+    padIdle.querySelector('p:last-of-type').textContent =
+      'Measuring click-to-screen delay. Keep clicking — move the mouse to sample polling rate.';
+    drawChart();
+    pad.focus({ preventScroll: true });
+  }
+
+  function resetTest() {
+    latencies = [];
+    clickTimes = [];
+    moveDeltas = [];
+    pollValue = null;
+    running = false;
+    lastEl.textContent = '—';
+    avgEl.textContent = '—';
+    bestEl.textContent = '—';
+    pollingEl.textContent = '—';
+    cpsEl.textContent = '0.0';
+    padCounter.classList.add('hidden');
+    badge.classList.add('invisible');
+    ratingText.textContent = 'Your first click starts the measurement.';
+    setProgress(0);
+    setStatus('idle');
+    pad.classList.remove('is-active');
+    padIdle.classList.remove('opacity-40');
+    padIdle.querySelector('p:last-of-type').textContent =
+      'Click repeatedly to measure click-to-screen latency. Move your cursor across the pad to estimate polling rate.';
+    chartEmpty.hidden = false;
+    drawChart();
+  }
+
+  function measureClick(event) {
+    if (!running) startTest();
+    const t0 = performance.now();
+    const eventTs = typeof event.timeStamp === 'number' ? event.timeStamp : t0;
+
+    // Click-to-screen latency: time from the input event to the next painted frame.
+    requestAnimationFrame((frameTs) => {
+      let latency = frameTs - eventTs;
+      // Discard spurious samples (backgrounded tab, suspended frame, clock skew)
+      // instead of letting one bad reading distort the average.
+      if (!Number.isFinite(latency) || latency < 0 || latency > 250) return;
+      latency = Math.max(0.1, latency);
+      latencies.push(latency);
+      if (latencies.length > MAX_SAMPLES) latencies.shift();
+      clickTimes.push(performance.now());
+      updateStats();
+      updateCps();
+    });
+
+    flashPad();
+  }
+
+  // Move sampling gives a usable polling-rate estimate from coalesced pointer events.
+  function sampleMoves(event) {
+    if (!running) return;
+    const events = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : [event];
+    for (const e of events) {
+      const ts = e.timeStamp;
+      if (!lastMove) {
+        lastMove = ts;
+        continue;
+      }
+      const delta = ts - lastMove;
+      lastMove = ts;
+      if (delta > 0.1 && delta < 30) {
+        moveDeltas.push(delta);
+        if (moveDeltas.length > 400) moveDeltas.shift();
+      }
+    }
+    if (moveDeltas.length >= 12) {
+      const sorted = [...moveDeltas].sort((a, b) => a - b);
+      const p25 = sorted[Math.floor(sorted.length * 0.25)];
+      let hz = 1000 / p25;
+      const steps = [125, 250, 500, 1000, 2000, 4000, 8000];
+      hz = steps.reduce((prev, cur) => (Math.abs(cur - hz) < Math.abs(prev - hz) ? cur : prev), steps[0]);
+      if (hz !== pollValue) {
+        pollValue = hz;
+        pollingEl.textContent = String(hz);
+      }
+    }
+  }
+
+  pad.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    const rect = pad.getBoundingClientRect();
+    rippleAt(event.clientX - rect.left, event.clientY - rect.top);
+    measureClick(event);
+  });
+
+  pad.addEventListener('pointermove', sampleMoves, { passive: true });
+
+  pad.addEventListener('keydown', (event) => {
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      const rect = pad.getBoundingClientRect();
+      rippleAt(rect.width / 2, rect.height / 2);
+      measureClick(event);
+    }
+  });
+
+  pad.addEventListener('mouseleave', () => {
+    lastMove = 0;
+  });
+
+  startBtn.addEventListener('click', startTest);
+  resetBtn.addEventListener('click', resetTest);
+
+  setInterval(() => {
+    if (running) updateCps();
+  }, 200);
+
+  window.addEventListener('resize', drawChart);
+  drawChart();
+</script>
