@@ -1,0 +1,7 @@
+# Keep the *.pages.dev copies out of search results so the custom domain
+# is the only indexed version of the site. Custom domains are not matched.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
