@@ -1,101 +1,199 @@
 ---
 // Interactive latency test. All measurement runs locally in the browser.
+// Every visual (dial, live readout, progress segments, band legend, trace) is
+// driven by the same sample array as the numbers.
+
+const CX = 160;
+const CY = 150;
+const R = 118;
+const GAUGE_MAX = 60;
+
+const gaugeTicks = Array.from({ length: 13 }, (_, i) => {
+  const ms = i * 5;
+  const angle = Math.PI * (1 - ms / GAUGE_MAX);
+  const major = ms % 20 === 0;
+  const r1 = 129;
+  const r2 = major ? 137 : 133;
+  return {
+    x1: (CX + r1 * Math.cos(angle)).toFixed(1),
+    y1: (CY - r1 * Math.sin(angle)).toFixed(1),
+    x2: (CX + r2 * Math.cos(angle)).toFixed(1),
+    y2: (CY - r2 * Math.sin(angle)).toFixed(1),
+  };
+});
+const arcPath = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
+
+const bands = [
+  { key: 'excellent', label: 'Excellent', range: '< 10 ms' },
+  { key: 'good', label: 'Good', range: '10–20 ms' },
+  { key: 'average', label: 'Average', range: '20–40 ms' },
+  { key: 'poor', label: 'Poor', range: '> 40 ms' },
+];
 ---
 
-<section id="test" class="scroll-mt-24">
-  <div
-    class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad"
-    aria-labelledby="tool-heading"
-  >
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-7">
+<section id="test" class="scroll-mt-24" aria-labelledby="tool-heading">
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad">
+    <!-- Console bar -->
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 px-5 py-3.5 sm:px-7">
       <div class="flex items-center gap-2.5">
-        <span id="status-dot" class="relative flex h-2 w-2">
-          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
-          <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        <span id="status-dot" class="relative flex h-2 w-2" aria-hidden="true">
+          <span class="lc-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
+          <span id="status-dot-core" class="relative inline-flex h-2 w-2 rounded-full bg-slate-400"></span>
         </span>
         <h2 id="tool-heading" class="text-sm font-semibold text-ink">Live latency test</h2>
-        <span id="status-label" class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">
-          Ready
-        </span>
+        <span id="status-label" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-slate-600">Ready</span>
       </div>
-      <p class="text-xs text-slate-500">
-        Runs 100% in your browser · nothing is uploaded
+      <p class="flex items-center gap-1.5 text-xs text-slate-500">
+        <svg viewBox="0 0 16 16" fill="none" class="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true">
+          <rect x="3.2" y="7" width="9.6" height="6.8" rx="1.6" stroke="currentColor" stroke-width="1.4" />
+          <path d="M5.4 7V5.2a2.6 2.6 0 015.2 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        Runs 100% in your browser. Nothing is uploaded.
       </p>
     </div>
 
-    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
-      <!-- Test pad -->
-      <div class="flex flex-col">
+    <div class="grid gap-5 p-5 sm:gap-6 sm:p-7 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-7">
+      <!-- Left: test pad, progress, recent clicks -->
+      <div class="flex min-w-0 flex-col">
         <div
           id="pad"
           role="button"
           tabindex="0"
-          aria-label="Click test pad. Click or press Space repeatedly to measure click latency."
-          class="group relative isolate flex min-h-[300px] flex-1 cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-xl bg-slate-900 text-center outline-none ring-emerald-400/60 transition-[box-shadow,transform] duration-200 focus-visible:ring-4 sm:min-h-[340px]"
-          style="background-image: radial-gradient(circle at 1px 1px, rgba(148,163,184,0.22) 1px, transparent 0); background-size: 22px 22px;"
+          data-state="idle"
+          aria-label="Click test pad. Click or press Space repeatedly to measure click-to-screen latency. Move the pointer across the pad to sample polling rate."
+          class="lc-pad flex min-h-[340px] flex-1 cursor-pointer flex-col items-center justify-center px-6 py-14 text-center sm:min-h-[400px]"
         >
-          <div id="pad-flash" class="pointer-events-none absolute inset-0 z-0 bg-emerald-400 opacity-0"></div>
+          <span class="lc-pad-glow" aria-hidden="true"></span>
+          <span id="pad-flash" class="lc-pad-flash" aria-hidden="true"></span>
 
-          <div id="pad-idle" class="relative z-10 px-6">
-            <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+          <div class="lc-hud" aria-hidden="true">
+            <span>Input to next painted frame</span>
+            <span id="pad-counter" class="font-mono">0 samples</span>
+          </div>
+
+          <div id="pad-idle" class="lc-idle">
+            <span class="lc-idle-icon">
               <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7 text-emerald-400" aria-hidden="true">
                 <rect x="7" y="2.5" width="10" height="15.5" rx="5" stroke="currentColor" stroke-width="1.6" />
                 <path d="M12 2.5v6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                 <path d="M9 21h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.5" />
               </svg>
             </span>
-            <p class="mt-4 text-lg font-semibold text-white">Click anywhere on this pad</p>
-            <p class="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-slate-400">
-              Click repeatedly to measure click-to-screen latency. Move your cursor across the pad to
-              estimate polling rate.
+            <p class="lc-idle-title">Click anywhere on this pad</p>
+            <p id="pad-hint" class="lc-idle-hint">
+              Click repeatedly to measure click-to-screen latency. Move your pointer across the pad to sample polling rate.
             </p>
           </div>
 
-          <p id="pad-counter" class="relative z-10 mt-5 hidden font-mono text-xs tracking-wide text-slate-400"></p>
+          <div id="pad-live" class="lc-live" hidden>
+            <p class="lc-live-label">Last click</p>
+            <p id="pad-live-value" class="lc-live-value">
+              <span id="pad-last">—</span><span class="lc-live-unit">ms</span>
+            </p>
+            <span id="pad-rating" class="lc-pill lc-pill-on-dark mt-4" data-rating="excellent">Excellent</span>
+            <p class="lc-live-hint">Keep clicking. Move the pointer to sample polling rate.</p>
+          </div>
         </div>
 
+        <!-- Progress: one segment per sample, coloured by that click's band -->
         <div class="mt-4">
-          <div class="flex items-center justify-between gap-3 text-xs">
-            <p id="progress-label" class="text-slate-500">Click at least 5 times for a reliable average</p>
-            <span id="progress-count" class="font-mono text-slate-500">0 / 5</span>
+          <div class="flex items-center justify-between gap-3">
+            <p id="progress-label" class="lc-progress-label text-xs text-slate-500">Click at least 5 times for a reliable average</p>
+            <span id="progress-count" class="shrink-0 font-mono text-xs text-slate-500">0 / 5</span>
           </div>
-          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Clicks collected" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="progress-bar-wrap">
-            <div id="progress-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-[width] duration-300"></div>
+          <div
+            id="progress-bar-wrap"
+            class="lc-progress-track"
+            role="progressbar"
+            aria-label="Clicks collected"
+            aria-valuemin="0"
+            aria-valuemax="5"
+            aria-valuenow="0"
+          >
+            {
+              Array.from({ length: 5 }).map(() => (
+                <span class="lc-seg">
+                  <span class="lc-seg-fill" />
+                </span>
+              ))
+            }
+          </div>
+        </div>
+
+        <!-- Trace -->
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-[0.8125rem] font-semibold text-ink">Recent clicks</h3>
+            <span class="font-mono text-[0.6875rem] text-slate-500">last 20 · ms</span>
+          </div>
+          <div class="lc-chart mt-3">
+            <canvas
+              id="latency-chart"
+              class="lc-chart-canvas"
+              role="img"
+              aria-label="Bar chart of your last 20 click latency measurements, coloured by rating band"
+            ></canvas>
+            <p id="chart-empty" class="lc-chart-empty">
+              Each click lands here as a bar, newest on the right. Its colour shows the rating band.
+            </p>
           </div>
         </div>
       </div>
 
-      <!-- Results -->
-      <div class="flex flex-col">
-        <div class="rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
-          <div class="flex items-start justify-between gap-3">
-            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Last click latency</p>
-            <span id="rating-badge" class="invisible rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold">—</span>
+      <!-- Right: live dial, stats and controls -->
+      <div class="flex min-w-0 flex-col">
+        <div class="flex flex-1 flex-col rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-[0.8125rem] font-semibold text-ink">Last click latency</p>
+            <span id="rating-badge" class="lc-pill">Awaiting click</span>
           </div>
-          <div class="mt-1 flex items-baseline gap-1.5">
-            <span id="last-latency" class="font-mono text-[2.75rem] font-semibold leading-none tracking-tight text-ink">—</span>
-            <span class="text-sm font-medium text-slate-500">ms</span>
+
+          <div id="gauge" class="lc-gauge" data-has-value="false">
+            <div class="lc-gauge-dial">
+              <svg viewBox="0 0 320 172" class="lc-gauge-svg" aria-hidden="true" focusable="false">
+                <path class="lc-gauge-track" d={arcPath} pathLength="100"></path>
+                <path id="gauge-arc" class="lc-gauge-value" d={arcPath} pathLength="100"></path>
+                <g class="lc-gauge-ticks">
+                  {gaugeTicks.map((t) => <line class="lc-gauge-tick" x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />)}
+                </g>
+                <circle id="gauge-knob" class="lc-gauge-knob" cx={CX - R} cy={CY} r="8"></circle>
+              </svg>
+              <div class="lc-gauge-readout">
+                <p class="lc-gauge-number">
+                  <span id="last-latency">—</span><span class="lc-gauge-unit">ms</span>
+                </p>
+              </div>
+            </div>
+            <div class="lc-gauge-scale" aria-hidden="true">
+              <span>0</span><span>20</span><span>40</span><span>60 ms</span>
+            </div>
           </div>
-          <p id="rating-text" class="mt-2 min-h-[1.25rem] text-xs leading-relaxed text-slate-500">
-            Your first click starts the measurement.
+
+          <p id="rating-text" class="mt-3 min-h-[2.5rem] text-xs leading-relaxed text-slate-500">
+            Your first click starts the measurement. The dial places it on the 0–60 ms scale.
           </p>
 
-          <dl class="mt-5 grid grid-cols-2 gap-3">
-            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
-              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Average</dt>
-              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="avg-latency">—</span><span class="ml-0.5 text-xs font-medium text-slate-500">ms</span></dd>
+          <dl class="mt-4 grid grid-cols-2 gap-2.5">
+            <div class="lc-stat">
+              <dt>Average</dt>
+              <dd><span><span id="avg-latency">—</span><span class="lc-unit">ms</span></span></dd>
             </div>
-            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
-              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Best</dt>
-              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="best-latency">—</span><span class="ml-0.5 text-xs font-medium text-slate-500">ms</span></dd>
+            <div class="lc-stat">
+              <dt>Best</dt>
+              <dd><span><span id="best-latency">—</span><span class="lc-unit">ms</span></span></dd>
             </div>
-            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
-              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Clicks / sec</dt>
-              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="cps">0.0</span></dd>
+            <div class="lc-stat">
+              <dt>Clicks / sec</dt>
+              <dd>
+                <span id="cps">0.0</span>
+                <span id="cps-eq" class="lc-eq" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </span>
+              </dd>
             </div>
-            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
-              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Polling rate</dt>
-              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="polling">—</span><span id="polling-unit" class="ml-0.5 text-xs font-medium text-slate-500">Hz</span></dd>
+            <div class="lc-stat">
+              <dt>Polling rate</dt>
+              <dd><span><span id="polling">—</span><span id="polling-unit" class="lc-unit">Hz</span></span></dd>
             </div>
           </dl>
 
@@ -103,15 +201,15 @@
             <button
               id="start-btn"
               type="button"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-emerald-600 active:bg-emerald-800"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-emerald-600 active:bg-emerald-800"
             >
               <svg viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4.5 2.6a.9.9 0 011.37-.77l7 4.9a.9.9 0 010 1.54l-7 4.9A.9.9 0 014.5 12.4V2.6z" /></svg>
-              Start Test
+              <span id="start-label">Start test</span>
             </button>
             <button
               id="reset-btn"
               type="button"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
             >
               <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
                 <path d="M4 10a6 6 0 101.8-4.3M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
@@ -120,51 +218,498 @@
             </button>
           </div>
 
-          <p class="mt-4 text-[0.6875rem] leading-relaxed text-slate-500">
-            Results reflect browser-level latency; hardware-level measurement requires specialized tools.
+          <p class="mt-4 text-xs leading-relaxed text-slate-500">
+            Browser-level latency, from the input event to the next painted frame. Lab-grade hardware timing needs
+            dedicated equipment.
           </p>
-        </div>
-
-        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-semibold text-slate-600">Recent clicks</h3>
-            <span class="text-[0.6875rem] text-slate-500">last 20 · ms</span>
-          </div>
-          <canvas id="latency-chart" height="88" class="mt-2 block h-[88px] w-full" aria-label="Bar chart of your last 20 click latency measurements" role="img"></canvas>
-          <p id="chart-empty" class="mt-2 text-center text-xs text-slate-500">Your measurements will appear here.</p>
         </div>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-paper-2 px-5 py-3.5 text-[0.6875rem] sm:px-7">
-      <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Excellent &lt; 10 ms</span>
-      <span class="inline-flex items-center gap-1.5 font-medium text-teal-700"><span class="h-2 w-2 rounded-full bg-teal-600"></span>Good 10–20 ms</span>
-      <span class="inline-flex items-center gap-1.5 font-medium text-amber-700"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Average 20–40 ms</span>
-      <span class="inline-flex items-center gap-1.5 font-medium text-red-700"><span class="h-2 w-2 rounded-full bg-red-600"></span>Poor &gt; 40 ms</span>
+    <!-- Rating bands: the band of the latest click lights up live -->
+    <div class="lc-legend" role="list" aria-label="Latency rating bands">
+      {
+        bands.map((band) => (
+          <span class="lc-band" role="listitem" data-rating={band.key}>
+            {band.label} {band.range}
+          </span>
+        ))
+      }
     </div>
   </div>
+
+  <template id="ripple-tpl">
+    <span class="lc-ripple" aria-hidden="true"></span>
+  </template>
+
+  <p id="sr-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 </section>
 
 <style>
-  #pad.is-active {
-    box-shadow: inset 0 0 0 2px rgb(16 185 129 / 0.45), 0 0 0 6px rgb(16 185 129 / 0.08);
+  /* ---------- Pad ---------- */
+  .lc-pad {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    border-radius: 0.75rem;
+    background-color: var(--color-pad-bg);
+    background-image: radial-gradient(circle at 1px 1px, var(--color-pad-dot) 1px, transparent 0);
+    background-size: 22px 22px;
+    color: var(--color-pad-text);
+    box-shadow: inset 0 0 0 1px var(--color-pad-line);
+    transition: box-shadow 240ms ease;
   }
-  #pad.is-flashing #pad-flash {
-    animation: pad-flash 480ms ease-out;
-  }
-  .ripple {
+  .lc-pad::before {
+    content: "";
     position: absolute;
-    z-index: 5;
-    width: 120px;
-    height: 120px;
-    border-radius: 9999px;
-    border: 2px solid rgb(52 211 153 / 0.8);
-    background: radial-gradient(circle, rgb(16 185 129 / 0.35), transparent 70%);
+    inset: 0;
+    z-index: 0;
     pointer-events: none;
-    animation: ripple-out 620ms ease-out forwards;
+    background: radial-gradient(58% 44% at 50% 0%, var(--color-pad-ambient), transparent 72%);
   }
-  .badge-pop {
-    animation: score-pop 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  .lc-pad:hover {
+    box-shadow: inset 0 0 0 1px var(--color-pad-line-strong);
+  }
+  .lc-pad[data-state="running"] {
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--color-emerald-400) 58%, transparent),
+      0 0 0 5px color-mix(in srgb, var(--color-emerald-400) 11%, transparent);
+  }
+  .lc-pad:focus-visible {
+    outline: 2px solid var(--color-emerald-400);
+    outline-offset: 3px;
+  }
+
+  .lc-pad-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), var(--color-pad-glow), transparent 70%);
+    transition: opacity 320ms ease;
+  }
+  .lc-pad[data-state="running"] .lc-pad-glow {
+    opacity: 1;
+  }
+
+  .lc-pad-flash {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(62% 62% at var(--fx, 50%) var(--fy, 50%), color-mix(in srgb, var(--rate, var(--color-emerald-400)) 34%, transparent), transparent 72%);
+  }
+  .lc-pad-flash.is-flashing {
+    animation: lc-flash 520ms ease-out;
+  }
+
+  .lc-hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.95rem 1.15rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--color-pad-faint);
+    pointer-events: none;
+  }
+
+  .lc-idle {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: opacity 220ms ease;
+  }
+  .lc-idle.is-dim {
+    opacity: 0.28;
+  }
+  .lc-idle[hidden],
+  .lc-live[hidden] {
+    display: none;
+  }
+  .lc-idle-icon {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    margin-inline: auto;
+    border-radius: 1.125rem;
+    background-color: var(--color-pad-surface);
+    box-shadow: inset 0 0 0 1px var(--color-pad-line);
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lc-pad:hover .lc-idle-icon {
+    transform: translateY(-3px);
+  }
+  .lc-idle-title {
+    margin-top: 1.25rem;
+    font-size: clamp(1.125rem, 1.9vw, 1.375rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-pad-text);
+  }
+  .lc-idle-hint {
+    max-width: 35ch;
+    margin: 0.5rem auto 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-pad-muted);
+  }
+
+  .lc-live {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .lc-live-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-pad-muted);
+  }
+  .lc-live-value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: clamp(3.5rem, 6.2vw, 4.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    color: var(--color-pad-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .lc-live-value.is-bump {
+    animation: lc-bump 190ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .lc-live-unit {
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--color-pad-muted);
+  }
+  .lc-live-hint {
+    max-width: 32ch;
+    margin-top: 1.15rem;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--color-pad-faint);
+  }
+
+  .lc-ripple {
+    position: absolute;
+    z-index: 4;
+    width: 132px;
+    height: 132px;
+    margin: -66px 0 0 -66px;
+    border-radius: 9999px;
+    pointer-events: none;
+    border: 2px solid color-mix(in srgb, var(--rate, var(--color-emerald-400)) 85%, transparent);
+    background: radial-gradient(circle, color-mix(in srgb, var(--rate, var(--color-emerald-400)) 30%, transparent), transparent 70%);
+    animation: lc-ripple 620ms ease-out forwards;
+    transition: border-color 120ms linear, background 120ms linear;
+  }
+
+  /* ---------- Pills ---------- */
+  .lc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    background-color: var(--rate-soft, var(--color-slate-100));
+    color: var(--rate-ink, var(--color-slate-600));
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .lc-pill::before {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--rate, var(--color-slate-400));
+  }
+  .lc-pill.is-pop {
+    animation: lc-pop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .lc-pill-on-dark {
+    background-color: color-mix(in srgb, var(--rate, var(--color-emerald-400)) 22%, transparent);
+    color: var(--rate-on-dark, var(--color-emerald-300));
+  }
+
+  /* ---------- Progress ---------- */
+  .lc-progress-label[data-done="true"] {
+    color: var(--rate-excellent-ink);
+  }
+  .lc-progress-track {
+    display: flex;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+  }
+  .lc-seg {
+    flex: 1;
+    height: 0.4375rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--color-slate-200);
+  }
+  .lc-seg-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--rate, var(--color-emerald-500));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+  }
+  .lc-seg-fill.is-filled {
+    transform: scaleX(1);
+  }
+
+  /* ---------- Trace ---------- */
+  .lc-chart {
+    position: relative;
+    height: 112px;
+  }
+  .lc-chart-canvas {
+    display: block;
+    width: 100%;
+    height: 112px;
+  }
+  .lc-chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1.25rem;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: var(--color-slate-500);
+  }
+  .lc-chart-empty[hidden] {
+    display: none;
+  }
+
+  /* ---------- Gauge ---------- */
+  .lc-gauge {
+    margin-top: 0.5rem;
+  }
+  .lc-gauge-dial {
+    position: relative;
+  }
+  .lc-gauge-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .lc-gauge-track {
+    fill: none;
+    stroke: var(--color-gauge-track);
+    stroke-width: 12;
+    stroke-linecap: round;
+  }
+  .lc-gauge-tick {
+    stroke: var(--color-gauge-tick);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .lc-gauge-value {
+    fill: none;
+    stroke: var(--rate, var(--color-emerald-500));
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke 200ms ease,
+      opacity 220ms ease;
+  }
+  .lc-gauge-knob {
+    fill: var(--color-card);
+    stroke: var(--rate, var(--color-emerald-500));
+    stroke-width: 4.5;
+    opacity: 0;
+    transform: translate(0, 0);
+    transition:
+      transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke 200ms ease,
+      opacity 220ms ease;
+  }
+  .lc-gauge[data-has-value="true"] .lc-gauge-value,
+  .lc-gauge[data-has-value="true"] .lc-gauge-knob {
+    opacity: 1;
+  }
+  .lc-gauge-readout {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    top: 55%;
+    transform: translateY(-50%);
+    text-align: center;
+    pointer-events: none;
+  }
+  .lc-gauge-number {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: clamp(2.375rem, 4.2vw, 3.125rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+    text-wrap: nowrap;
+  }
+  .lc-gauge-unit {
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--color-slate-500);
+  }
+  .lc-gauge-scale {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-inline: 5.5%;
+    margin-top: 0.15rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--color-slate-500);
+  }
+
+  /* ---------- Stat tiles ---------- */
+  .lc-stat {
+    min-width: 0;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--color-slate-200);
+    border-radius: 0.625rem;
+    background-color: var(--color-card);
+  }
+  .lc-stat dt {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-slate-500);
+  }
+  .lc-stat dd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .lc-unit {
+    margin-left: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-slate-500);
+  }
+  .lc-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 1rem;
+  }
+  .lc-eq i {
+    display: block;
+    width: 3px;
+    border-radius: 2px;
+    background-color: var(--color-slate-200);
+    transition: background-color 140ms ease;
+  }
+  .lc-eq i:nth-child(1) { height: 30%; }
+  .lc-eq i:nth-child(2) { height: 48%; }
+  .lc-eq i:nth-child(3) { height: 66%; }
+  .lc-eq i:nth-child(4) { height: 84%; }
+  .lc-eq i:nth-child(5) { height: 100%; }
+  .lc-eq i.is-on {
+    background-color: var(--color-emerald-500);
+  }
+
+  /* ---------- Legend ---------- */
+  .lc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.5rem;
+    padding: 0.8rem 1.25rem;
+    border-top: 1px solid var(--color-slate-100);
+    background-color: var(--color-paper-2);
+  }
+  @media (min-width: 640px) {
+    .lc-legend { padding-inline: 1.75rem; }
+  }
+  .lc-band {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-slate-500);
+    transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+  }
+  .lc-band::before {
+    content: "";
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 9999px;
+    background-color: var(--rate);
+  }
+  .lc-band[data-active] {
+    background-color: var(--rate-soft);
+    color: var(--rate-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rate) 38%, transparent);
+  }
+
+  @keyframes lc-flash {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes lc-ripple {
+    0% { transform: scale(0.18); opacity: 0.9; }
+    100% { transform: scale(1.15); opacity: 0; }
+  }
+  @keyframes lc-bump {
+    0% { transform: scale(0.955); opacity: 0.65; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes lc-pop {
+    0% { transform: scale(0.86); opacity: 0.4; }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); opacity: 1; }
   }
 </style>
 
@@ -172,130 +717,145 @@
   const pad = document.getElementById('pad');
   const padFlash = document.getElementById('pad-flash');
   const padIdle = document.getElementById('pad-idle');
+  const padLive = document.getElementById('pad-live');
+  const padLiveValue = document.getElementById('pad-live-value');
+  const padLast = document.getElementById('pad-last');
+  const padRating = document.getElementById('pad-rating');
+  const padHint = document.getElementById('pad-hint');
   const padCounter = document.getElementById('pad-counter');
-  const statusDot = document.getElementById('status-dot');
   const statusLabel = document.getElementById('status-label');
+  const statusDotCore = document.getElementById('status-dot-core');
+  const statusPing = document.querySelector('#status-dot .lc-ping');
   const lastEl = document.getElementById('last-latency');
   const avgEl = document.getElementById('avg-latency');
   const bestEl = document.getElementById('best-latency');
   const cpsEl = document.getElementById('cps');
+  const cpsBars = Array.from(document.querySelectorAll('#cps-eq i'));
   const pollingEl = document.getElementById('polling');
-  const pollingUnit = document.getElementById('polling-unit');
   const badge = document.getElementById('rating-badge');
   const ratingText = document.getElementById('rating-text');
   const startBtn = document.getElementById('start-btn');
+  const startLabel = document.getElementById('start-label');
   const resetBtn = document.getElementById('reset-btn');
-  const progressBar = document.getElementById('progress-bar');
-  const progressBarWrap = document.getElementById('progress-bar-wrap');
+  const gauge = document.getElementById('gauge');
+  const gaugeArc = document.getElementById('gauge-arc');
+  const gaugeKnob = document.getElementById('gauge-knob');
+  const segFills = Array.from(document.querySelectorAll('.lc-seg-fill'));
+  const legendBands = Array.from(document.querySelectorAll('.lc-band'));
+  const progressWrap = document.getElementById('progress-bar-wrap');
   const progressCount = document.getElementById('progress-count');
   const progressLabel = document.getElementById('progress-label');
   const canvas = document.getElementById('latency-chart');
   const chartEmpty = document.getElementById('chart-empty');
+  const srStatus = document.getElementById('sr-status');
+  const rippleTpl = document.getElementById('ripple-tpl');
+
+  const CORE_X = 160;
+  const CORE_Y = 150;
+  const CORE_R = 118;
+  const REST_X = CORE_X - CORE_R;
+  const GAUGE_MAX = 60;
+  const MAX_SAMPLES = 200;
+  const CHART_SAMPLES = 20;
+  const CHART_HEIGHT = 112;
+  const RIPPLE_LIFETIME = 650;
+
+  const RATINGS = [
+    { key: 'excellent', max: 10, label: 'Excellent', text: 'Very low click-to-screen delay. Competitive-grade responsiveness.' },
+    { key: 'good', max: 20, label: 'Good', text: 'Low latency. Well suited to fast-paced games and precise work.' },
+    { key: 'average', max: 40, label: 'Average', text: 'Noticeable delay. Check polling rate, display refresh, and wireless settings.' },
+    { key: 'poor', max: Infinity, label: 'Poor', text: 'High delay. Try a wired connection, close background apps, or check drivers.' },
+  ];
+  const ratingFor = (ms) => RATINGS.find((r) => ms < r.max) || RATINGS[3];
 
   /** @type {number[]} */
   let latencies = [];
   /** @type {number[]} */
   let clickTimes = [];
+  /** @type {HTMLElement[]} */
+  let pendingRipples = [];
   /** @type {number[]} */
   let moveDeltas = [];
   let lastMove = 0;
   let running = false;
   let pollValue = null;
-  const MAX_SAMPLES = 200;
-  const CHART_SAMPLES = 20;
-
-  const RATINGS = [
-    { max: 10, label: 'Excellent', color: '#059669', bg: '#ecfdf5', text: '#065f46' },
-    { max: 20, label: 'Good', color: '#0d9488', bg: '#f0fdfa', text: '#115e59' },
-    { max: 40, label: 'Average', color: '#d97706', bg: '#fffbeb', text: '#92400e' },
-    { max: Infinity, label: 'Poor', color: '#dc2626', bg: '#fef2f2', text: '#991b1b' },
-  ];
-
-  const ratingFor = (ms) => RATINGS.find((r) => ms < r.max) || RATINGS[3];
 
   const formatMs = (ms) => (ms === null || Number.isNaN(ms) ? '—' : ms < 10 ? ms.toFixed(2) : ms.toFixed(1));
 
+  // ---------- Status ----------
   function setStatus(state) {
-    const map = {
-      idle: ['Ready', 'bg-slate-100 text-slate-500'],
-      running: ['Testing', 'bg-emerald-50 text-emerald-700'],
-    };
-    const [label, cls] = map[state] || map.idle;
-    statusLabel.textContent = label;
+    const active = state === 'running';
+    statusLabel.textContent = active ? 'Testing' : 'Ready';
     statusLabel.className =
-      'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide ' + cls;
-    if (statusDot) {
-      const ping = statusDot.querySelector('.animate-ping');
-      const dot = statusDot.querySelector('.relative');
-      const active = state === 'running';
-      if (ping) ping.style.display = active ? '' : 'none';
-      if (dot) dot.className = 'relative inline-flex h-2 w-2 rounded-full ' + (active ? 'bg-emerald-500' : 'bg-slate-400');
-    }
+      'rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold ' +
+      (active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600');
+    statusDotCore.className = 'relative inline-flex h-2 w-2 rounded-full ' + (active ? 'bg-emerald-500' : 'bg-slate-400');
+    statusPing.style.display = active ? '' : 'none';
+    pad.dataset.state = state;
   }
 
-  function setProgress(n) {
-    const capped = Math.min(n, 5);
-    progressBar.style.width = (Math.min(n, 5) / 5) * 100 + '%';
-    progressCount.textContent = capped + ' / 5';
-    progressBarWrap.setAttribute('aria-valuenow', String(capped));
+  // ---------- Gauge ----------
+  function gaugePoint(pct) {
+    const angle = Math.PI * (1 - pct);
+    return { x: CORE_X + CORE_R * Math.cos(angle), y: CORE_Y - CORE_R * Math.sin(angle) };
+  }
+
+  function paintGauge(ms, rating) {
+    if (ms === null || !rating) {
+      gauge.dataset.hasValue = 'false';
+      delete gauge.dataset.rating;
+      gaugeArc.style.strokeDashoffset = '100';
+      gaugeKnob.style.transform = 'translate(0px, 0px)';
+      return;
+    }
+    const pct = Math.min(1, Math.max(0, ms / GAUGE_MAX));
+    gauge.dataset.hasValue = 'true';
+    gauge.dataset.rating = rating.key;
+    gaugeArc.style.strokeDashoffset = (100 - pct * 100).toFixed(2);
+    const p = gaugePoint(pct);
+    gaugeKnob.style.transform = `translate(${(p.x - REST_X).toFixed(2)}px, ${(p.y - CORE_Y).toFixed(2)}px)`;
+  }
+
+  // ---------- Progress ----------
+  function setProgress() {
+    const n = latencies.length;
+    const shown = Math.min(n, 5);
+    segFills.forEach((fill, i) => {
+      const filled = i < shown;
+      fill.classList.toggle('is-filled', filled);
+      if (filled) fill.dataset.rating = ratingFor(latencies[i]).key;
+      else delete fill.dataset.rating;
+    });
+    progressCount.textContent = `${shown} / 5`;
+    progressWrap.setAttribute('aria-valuenow', String(shown));
+    progressWrap.setAttribute('aria-valuetext', `${shown} of 5 clicks collected`);
     if (n >= 5) {
-      progressLabel.textContent = 'Average is now based on a reliable sample';
-      progressLabel.classList.add('text-emerald-700');
+      progressLabel.textContent = 'Reliable average ready. Keep clicking to add more.';
+      progressLabel.dataset.done = 'true';
     } else {
-      progressLabel.textContent = 'Click at least 5 times for a reliable average';
-      progressLabel.classList.remove('text-emerald-700');
+      delete progressLabel.dataset.done;
+      if (n === 0) {
+        progressLabel.textContent = 'Click at least 5 times for a reliable average';
+      } else {
+        const left = 5 - n;
+        progressLabel.textContent = `Click ${left} more ${left === 1 ? 'time' : 'times'} for a reliable average`;
+      }
     }
   }
 
-  function paintBadge(ms) {
-    const r = ratingFor(ms);
-    badge.textContent = r.label;
-    badge.style.background = r.bg;
-    badge.style.color = r.text;
-    badge.classList.remove('invisible', 'badge-pop');
-    void badge.offsetWidth;
-    badge.classList.add('badge-pop');
-    badge.setAttribute('aria-label', 'Rating: ' + r.label);
-    ratingText.textContent =
-      r.label === 'Excellent'
-        ? 'Very low click-to-screen delay — competitive-grade responsiveness.'
-        : r.label === 'Good'
-          ? 'Low latency. Well suited to fast-paced games and precise work.'
-          : r.label === 'Average'
-            ? 'Noticeable delay. Check polling rate, display refresh, and wireless settings.'
-            : 'High delay. Try a wired connection, close background apps, or check drivers.';
-  }
-
-  function updateStats() {
-    if (!latencies.length) return;
-    const last = latencies[latencies.length - 1];
-    const avg = latencies.reduce((a, b) => a + b, 0) / latencies.length;
-    const best = Math.min(...latencies);
-
-    lastEl.textContent = formatMs(last);
-    avgEl.textContent = formatMs(avg);
-    bestEl.textContent = formatMs(best);
-    paintBadge(last);
-
-    padCounter.textContent = latencies.length + (latencies.length === 1 ? ' sample' : ' samples');
-    padCounter.classList.remove('hidden');
-
-    setProgress(latencies.length);
-    drawChart();
-  }
-
-  function updateCps() {
-    const now = performance.now();
-    const recent = clickTimes.filter((t) => now - t <= 1000);
-    cpsEl.textContent = recent.length.toFixed(1);
+  // ---------- Trace chart ----------
+  function cssVar(name, fallback) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
   }
 
   function drawChart() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const dpr = window.devicePixelRatio || 1;
     const cssW = canvas.clientWidth;
-    const cssH = 88;
+    if (!cssW) return;
+    const cssH = CHART_HEIGHT;
+    const dpr = window.devicePixelRatio || 1;
     if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
@@ -305,121 +865,246 @@
 
     const data = latencies.slice(-CHART_SAMPLES);
     chartEmpty.hidden = data.length > 0;
+    canvas.style.visibility = data.length ? 'visible' : 'hidden';
     if (!data.length) return;
 
-    const maxVal = Math.max(...data, 10);
-    const topPad = 8;
-    const bottomPad = 4;
+    const topPad = 10;
+    const bottomPad = 2;
     const usableH = cssH - topPad - bottomPad;
+    const maxVal = Math.max(...data);
+    const yMax = maxVal <= 18 ? 20 : maxVal <= 38 ? 40 : Math.max(60, Math.ceil(maxVal / 20) * 20);
+    const yFor = (value) => topPad + usableH * (1 - Math.min(value, yMax) / yMax);
+
+    // Rating thresholds as faint guides (only those inside the current scale).
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = cssVar('--color-chart-grid', 'rgba(148,163,184,0.3)');
+    for (const threshold of [10, 20, 40]) {
+      if (threshold >= yMax) continue;
+      const y = Math.round(yFor(threshold)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(cssW, y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
     const gap = 4;
     const barW = Math.max(3, (cssW - gap * (CHART_SAMPLES - 1)) / CHART_SAMPLES);
     const offset = cssW - (barW + gap) * data.length + gap;
 
-    data.forEach((value, i) => {
-      const h = Math.max(3, (value / maxVal) * usableH);
-      const x = offset + i * (barW + gap);
-      const y = topPad + (usableH - h);
-      const r = ratingFor(value);
-      ctx.fillStyle = i === data.length - 1 ? '#059669' : r.color;
-      ctx.globalAlpha = i === data.length - 1 ? 1 : 0.55;
-      const radius = Math.min(3, barW / 2, h / 2);
+    // Running average line once there is something to average.
+    if (data.length >= 3) {
+      const avg = data.reduce((a, b) => a + b, 0) / data.length;
+      const ay = Math.round(yFor(avg)) + 0.5;
+      const avgColor = cssVar('--color-chart-avg', 'rgba(100,116,139,0.55)');
+      ctx.strokeStyle = avgColor;
       ctx.beginPath();
-      if (ctx.roundRect) {
-        ctx.roundRect(x, y, barW, h, [radius, radius, 2, 2]);
-      } else {
-        ctx.rect(x, y, barW, h);
+      ctx.moveTo(offset, ay);
+      ctx.lineTo(cssW, ay);
+      ctx.stroke();
+      if (data.length < CHART_SAMPLES) {
+        ctx.fillStyle = avgColor;
+        ctx.font = '600 9px "JetBrains Mono Variable", ui-monospace, monospace';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('avg', 0, ay - 2);
       }
+    }
+
+    data.forEach((value, i) => {
+      const h = Math.max(3, (Math.min(value, yMax) / yMax) * usableH);
+      const x = offset + i * (barW + gap);
+      const y = topPad + usableH - h;
+      const rating = ratingFor(value);
+      ctx.fillStyle = cssVar(`--color-chart-${rating.key}`, '#10b981');
+      ctx.globalAlpha = i === data.length - 1 ? 1 : 0.6;
+      ctx.beginPath();
+      const radius = Math.min(3, barW / 2, h / 2);
+      if (ctx.roundRect) ctx.roundRect(x, y, barW, h, [radius, radius, 2, 2]);
+      else ctx.rect(x, y, barW, h);
       ctx.fill();
     });
     ctx.globalAlpha = 1;
   }
 
-  function rippleAt(x, y) {
-    const ripple = document.createElement('span');
-    ripple.className = 'ripple';
-    ripple.style.left = x + 'px';
-    ripple.style.top = y + 'px';
-    pad.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 650);
+  // ---------- Clicks per second ----------
+  function updateCps() {
+    const now = performance.now();
+    clickTimes = clickTimes.filter((t) => now - t <= 1000);
+    const cps = clickTimes.length;
+    cpsEl.textContent = cps.toFixed(1);
+    const lit = Math.min(cpsBars.length, Math.ceil(cps / 2));
+    cpsBars.forEach((bar, i) => bar.classList.toggle('is-on', i < lit));
   }
 
-  function flashPad() {
-    pad.classList.remove('is-flashing');
-    void pad.offsetWidth;
-    pad.classList.add('is-flashing');
+  // ---------- Readouts ----------
+  function paintRating(rating) {
+    badge.textContent = rating.label;
+    badge.dataset.rating = rating.key;
+    badge.classList.remove('is-pop');
+    void badge.offsetWidth;
+    badge.classList.add('is-pop');
+
+    padRating.textContent = rating.label;
+    padRating.dataset.rating = rating.key;
+
+    ratingText.textContent = rating.text;
+
+    legendBands.forEach((band) => {
+      if (band.dataset.rating === rating.key) band.dataset.active = 'true';
+      else delete band.dataset.active;
+    });
   }
 
-  function startTest() {
-    latencies = [];
-    clickTimes = [];
-    moveDeltas = [];
-    pollValue = null;
-    running = true;
+  function updateStats() {
+    if (!latencies.length) return;
+    const n = latencies.length;
+    const last = latencies[n - 1];
+    const avg = latencies.reduce((a, b) => a + b, 0) / n;
+    const best = Math.min(...latencies);
+    const rating = ratingFor(last);
+
+    lastEl.textContent = formatMs(last);
+    avgEl.textContent = formatMs(avg);
+    bestEl.textContent = formatMs(best);
+    paintRating(rating);
+    paintGauge(last, rating);
+
+    padLast.textContent = formatMs(last);
+    padLiveValue.classList.remove('is-bump');
+    void padLiveValue.offsetWidth;
+    padLiveValue.classList.add('is-bump');
+    padIdle.hidden = true;
+    padLive.hidden = false;
+
+    padCounter.textContent = `${n} ${n === 1 ? 'sample' : 'samples'}`;
+    setProgress();
+    drawChart();
+
+    srStatus.textContent = `Last click ${formatMs(last)} milliseconds, ${rating.label}. Average ${formatMs(avg)} milliseconds over ${n} ${n === 1 ? 'click' : 'clicks'}.`;
+  }
+
+  function clearReadouts() {
     lastEl.textContent = '—';
     avgEl.textContent = '—';
     bestEl.textContent = '—';
     pollingEl.textContent = '—';
-    pollingUnit.classList.remove('hidden');
     cpsEl.textContent = '0.0';
-    padCounter.classList.add('hidden');
-    badge.classList.add('invisible');
-    badge.style.background = '';
-    ratingText.textContent = 'Click the pad to take your first measurement.';
-    setProgress(0);
+    cpsBars.forEach((bar) => bar.classList.remove('is-on'));
+    padLast.textContent = '—';
+    padCounter.textContent = '0 samples';
+    badge.textContent = 'Awaiting click';
+    delete badge.dataset.rating;
+    ratingText.textContent = 'Your first click starts the measurement. The dial places it on the 0–60 ms scale.';
+    legendBands.forEach((band) => delete band.dataset.active);
+    paintGauge(null, null);
+    srStatus.textContent = '';
+  }
+
+  // ---------- Pad feedback ----------
+  function rippleAt(x, y) {
+    const ripple = rippleTpl.content.firstElementChild?.cloneNode(true);
+    if (!ripple) return null;
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    pad.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), RIPPLE_LIFETIME);
+    return ripple;
+  }
+
+  function flashPad(x, y) {
+    padFlash.style.setProperty('--fx', `${x}px`);
+    padFlash.style.setProperty('--fy', `${y}px`);
+    padFlash.classList.remove('is-flashing');
+    void padFlash.offsetWidth;
+    padFlash.classList.add('is-flashing');
+  }
+
+  // ---------- Test lifecycle ----------
+  function startTest() {
+    latencies = [];
+    clickTimes = [];
+    pendingRipples = [];
+    moveDeltas = [];
+    lastMove = 0;
+    pollValue = null;
+    running = true;
+
+    clearReadouts();
+    setProgress();
     setStatus('running');
-    pad.classList.add('is-active');
-    padIdle.classList.add('opacity-40', 'transition-opacity');
-    padIdle.querySelector('p:last-of-type').textContent =
-      'Measuring click-to-screen delay. Keep clicking — move the mouse to sample polling rate.';
+    startLabel.textContent = 'Restart';
+
+    padIdle.hidden = false;
+    padIdle.classList.add('is-dim');
+    padLive.hidden = true;
+    padHint.textContent = 'Measurement is live. Click the pad to capture your first reading.';
+
     drawChart();
+    updateCps();
     pad.focus({ preventScroll: true });
   }
 
   function resetTest() {
     latencies = [];
     clickTimes = [];
+    pendingRipples = [];
     moveDeltas = [];
+    lastMove = 0;
     pollValue = null;
     running = false;
-    lastEl.textContent = '—';
-    avgEl.textContent = '—';
-    bestEl.textContent = '—';
-    pollingEl.textContent = '—';
-    cpsEl.textContent = '0.0';
-    padCounter.classList.add('hidden');
-    badge.classList.add('invisible');
-    ratingText.textContent = 'Your first click starts the measurement.';
-    setProgress(0);
+
+    clearReadouts();
+    setProgress();
     setStatus('idle');
-    pad.classList.remove('is-active');
-    padIdle.classList.remove('opacity-40');
-    padIdle.querySelector('p:last-of-type').textContent =
-      'Click repeatedly to measure click-to-screen latency. Move your cursor across the pad to estimate polling rate.';
-    chartEmpty.hidden = false;
+    startLabel.textContent = 'Start test';
+
+    padIdle.hidden = false;
+    padIdle.classList.remove('is-dim');
+    padLive.hidden = true;
+    padHint.textContent =
+      'Click repeatedly to measure click-to-screen latency. Move your pointer across the pad to sample polling rate.';
+
     drawChart();
+    updateCps();
   }
 
-  function measureClick(event) {
+  function measureClick(event, ripple) {
     if (!running) startTest();
     const t0 = performance.now();
-    const eventTs = typeof event.timeStamp === 'number' ? event.timeStamp : t0;
+    const eventTs = typeof event.timeStamp === 'number' && event.timeStamp > 0 ? event.timeStamp : t0;
+    if (ripple) pendingRipples.push(ripple);
 
     // Click-to-screen latency: time from the input event to the next painted frame.
     requestAnimationFrame((frameTs) => {
+      const rippleEl = pendingRipples.shift();
       let latency = frameTs - eventTs;
       // Discard spurious samples (backgrounded tab, suspended frame, clock skew)
       // instead of letting one bad reading distort the average.
-      if (!Number.isFinite(latency) || latency < 0 || latency > 250) return;
+      if (!Number.isFinite(latency) || latency < 0 || latency > 250) {
+        rippleEl?.remove();
+        return;
+      }
       latency = Math.max(0.1, latency);
       latencies.push(latency);
       if (latencies.length > MAX_SAMPLES) latencies.shift();
       clickTimes.push(performance.now());
+      const rating = ratingFor(latency);
+      if (rippleEl) rippleEl.dataset.rating = rating.key;
       updateStats();
       updateCps();
     });
-
-    flashPad();
   }
+
+  pad.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    const rect = pad.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const ripple = rippleAt(x, y);
+    flashPad(x, y);
+    measureClick(event, ripple);
+  });
 
   // Move sampling gives a usable polling-rate estimate from coalesced pointer events.
   function sampleMoves(event) {
@@ -451,35 +1136,42 @@
     }
   }
 
-  pad.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 && event.pointerType === 'mouse') return;
-    const rect = pad.getBoundingClientRect();
-    rippleAt(event.clientX - rect.left, event.clientY - rect.top);
-    measureClick(event);
-  });
-
-  pad.addEventListener('pointermove', sampleMoves, { passive: true });
+  pad.addEventListener(
+    'pointermove',
+    (event) => {
+      const rect = pad.getBoundingClientRect();
+      pad.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+      pad.style.setProperty('--my', `${event.clientY - rect.top}px`);
+      sampleMoves(event);
+    },
+    { passive: true },
+  );
 
   pad.addEventListener('keydown', (event) => {
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      const rect = pad.getBoundingClientRect();
-      rippleAt(rect.width / 2, rect.height / 2);
-      measureClick(event);
-    }
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (event.repeat) return;
+    const rect = pad.getBoundingClientRect();
+    const x = rect.width / 2;
+    const y = rect.height / 2;
+    const ripple = rippleAt(x, y);
+    flashPad(x, y);
+    measureClick(event, ripple);
   });
 
-  pad.addEventListener('mouseleave', () => {
+  pad.addEventListener('pointerleave', () => {
     lastMove = 0;
   });
 
   startBtn.addEventListener('click', startTest);
   resetBtn.addEventListener('click', resetTest);
 
-  setInterval(() => {
+  window.setInterval(() => {
     if (running) updateCps();
   }, 200);
 
   window.addEventListener('resize', drawChart);
+  document.addEventListener('themechange', drawChart);
   drawChart();
 </script>
+
