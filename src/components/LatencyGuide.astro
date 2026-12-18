@@ -1,0 +1,752 @@
+---
+import { faqs } from '../data/latency-faqs';
+
+const refresh = [
+  { hz: '60 Hz', interval: '16.7 ms', pct: 100, note: 'Standard office panel' },
+  { hz: '75 Hz', interval: '13.3 ms', pct: 80, note: 'Older gaming monitor' },
+  { hz: '120 Hz', interval: '8.3 ms', pct: 50, note: 'Laptop or budget gaming screen' },
+  { hz: '144 Hz', interval: '6.9 ms', pct: 41, note: 'The common gaming baseline' },
+  { hz: '165 Hz', interval: '6.1 ms', pct: 36, note: 'Fast IPS panels' },
+  { hz: '240 Hz', interval: '4.2 ms', pct: 25, note: 'Competitive setups' },
+  { hz: '360 Hz', interval: '2.8 ms', pct: 17, note: 'Tournament displays' },
+];
+
+const waits = [
+  { label: 'Next frame, 60 Hz', value: 16.7, width: 100, tone: 'frame' },
+  { label: 'Next report, 125 Hz', value: 8.0, width: 48, tone: 'mouse' },
+  { label: 'Next frame, 144 Hz', value: 6.9, width: 41, tone: 'frame' },
+  { label: 'Next report, 1000 Hz', value: 1.0, width: 6, tone: 'mouse' },
+];
+
+const factors = [
+  {
+    name: 'Refresh rate',
+    where: 'Screen holds each frame until the next scan',
+    size: 'Up to 16.7 ms at 60 Hz, 4.2 ms at 240 Hz',
+  },
+  {
+    name: 'Polling rate',
+    where: 'Mouse waits for its next scheduled report',
+    size: 'Up to 8 ms at 125 Hz, 1 ms at 1000 Hz',
+  },
+  {
+    name: 'Connection',
+    where: 'Cable, 2.4 GHz receiver, or Bluetooth',
+    size: 'Small on wired and 2.4 GHz, larger on Bluetooth',
+  },
+  {
+    name: 'USB path',
+    where: 'Hubs, front panel headers, extension cables',
+    size: 'A few milliseconds when a hub adds a queue',
+  },
+  {
+    name: 'USB power saving',
+    where: 'Selective suspend parks the device when idle',
+    size: 'First click after a pause can arrive late',
+  },
+  {
+    name: 'System load',
+    where: 'Processor and graphics queue behind other work',
+    size: 'Delivery can jump from 1 ms to 10 ms and more',
+  },
+  {
+    name: 'Browser',
+    where: 'Extensions, many tabs, background throttling',
+    size: 'Adds queue time and merges some input events',
+  },
+  {
+    name: 'Monitor processing',
+    where: 'Scaling, motion smoothing, and panel response',
+    size: 'A few milliseconds after the frame is drawn',
+  },
+  {
+    name: 'Click debounce',
+    where: 'Firmware confirms the switch really closed',
+    size: 'Usually a few milliseconds, sometimes more',
+  },
+];
+
+const fixes = [
+  {
+    change: 'Raise the refresh rate in display settings',
+    gain: 'Lowers the frame wait, often the largest single gain',
+    effort: 'Low',
+  },
+  {
+    change: 'Plug the mouse into a rear USB port, no hub',
+    gain: 'Removes a hop and a shared controller queue',
+    effort: 'Low',
+  },
+  {
+    change: 'Set polling to 1000 Hz in mouse software',
+    gain: 'Cuts the report wait from 8 ms to 1 ms',
+    effort: 'Low',
+  },
+  {
+    change: 'Turn off USB selective suspend',
+    gain: 'Removes wake-up delay on the first click',
+    effort: 'Low',
+  },
+  {
+    change: 'Close heavy tabs, games, and video calls',
+    gain: 'Shortens delivery time in the browser',
+    effort: 'Low',
+  },
+  {
+    change: 'Update mouse firmware and drivers',
+    gain: 'Fixes known click and report bugs',
+    effort: 'Medium',
+  },
+  {
+    change: 'Move the 2.4 GHz receiver away from USB 3 ports',
+    gain: 'Reduces wireless interference and retries',
+    effort: 'Low',
+  },
+  {
+    change: 'Use a wired connection for testing',
+    gain: 'Gives a stable reference point to compare against',
+    effort: 'Low',
+  },
+];
+
+const cameraRates = [
+  { fps: '120 fps', step: '8.3 ms', precision: '±4.2 ms' },
+  { fps: '240 fps', step: '4.2 ms', precision: '±2.1 ms' },
+  { fps: '480 fps', step: '2.1 ms', precision: '±1.0 ms' },
+  { fps: '960 fps', step: '1.0 ms', precision: '±0.5 ms' },
+];
+
+const related = [
+  {
+    name: 'Mouse Polling Rate Test',
+    text: 'Reads how many reports your mouse sends each second, from 125 Hz to 8000 Hz.',
+  },
+  {
+    name: 'Mouse Scroll Wheel Test',
+    text: 'Checks scroll direction, skipped steps, and inconsistent notches.',
+  },
+  {
+    name: 'Mouse DPI Analyzer',
+    text: 'Compares your set DPI with the distance the cursor actually travels.',
+  },
+  {
+    name: 'Mouse DPI Calculator',
+    text: 'Converts sensitivity between games so your aim keeps the same feel.',
+  },
+  {
+    name: 'Sensitivity Converter',
+    text: 'Moves a sensitivity setting from one game to another without changing your turn distance.',
+  },
+  {
+    name: 'Mouse Tester',
+    text: 'Tests every button, the wheel, and double-click faults in one place.',
+  },
+];
+---
+
+<article class="mx-auto mt-14 max-w-3xl sm:mt-16">
+  <div class="prose-legal">
+    <nav aria-label="On this page" class="not-prose mb-10 rounded-xl border border-slate-200 bg-paper-2 p-4 sm:p-5">
+      <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">On this page</p>
+      <ul class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem]">
+        <li><a href="#what-is">What it is</a></li>
+        <li><a href="#measures">What it measures</a></li>
+        <li><a href="#affects">What affects it</a></li>
+        <li><a href="#how-to-test">How to test</a></li>
+        <li><a href="#reading">Reading results</a></li>
+        <li><a href="#wrong">Odd readings</a></li>
+        <li><a href="#reduce">Reduce it</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+
+    <h2 id="what-is">What Is Mouse Latency?</h2>
+    <p>
+      Mouse latency is the gap between your hand moving and the screen showing it. Click a button and
+      the flash comes a moment later. Drag an icon and it trails the cursor by a hair. That gap is
+      measured in milliseconds, and it comes from a chain rather than one part.
+    </p>
+    <p>
+      Your finger closes a switch. The mouse cleans the signal and waits for its next report. The
+      report crosses a cable or a radio link. The operating system queues it, the browser runs the
+      page's code, the graphics card draws a frame, and the panel lights it up. Each link adds time,
+      and some links you can change.
+    </p>
+    <p>
+      A mouse latency test puts a number on that chain. This page times the slice a browser can see:
+      from the click reaching your computer to the next frame appearing. The part inside the mouse
+      stays hidden, and a phone camera is the way to cover it. So the page offers a quick check of
+      everything after the USB port, plus a slow-motion method for the whole path.
+    </p>
+
+    <figure class="not-prose my-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+      <div class="flex items-center justify-between border-b border-slate-100 bg-paper-2 px-5 py-3">
+        <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">The click-to-screen chain</p>
+        <p class="hidden text-[0.6875rem] text-slate-500 sm:block">Seven steps, three owners</p>
+      </div>
+      <div class="grid gap-3 p-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-stretch sm:gap-2 sm:p-5">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-slate-500">Inside the mouse</p>
+          <ul class="mt-2.5 space-y-1.5 text-[0.8125rem] leading-snug text-slate-700">
+            <li>1. Switch closes</li>
+            <li>2. Firmware debounces</li>
+            <li>3. Next report sent</li>
+          </ul>
+          <p class="mt-3 text-[0.6875rem] leading-snug text-slate-500">Not visible to a web page</p>
+        </div>
+        <div class="hidden items-center justify-center text-slate-300 sm:flex" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5"><path d="M4 12h16m0 0l-5-5m5 5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+          <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-emerald-800">Timed on this page</p>
+          <ul class="mt-2.5 space-y-1.5 text-[0.8125rem] leading-snug text-emerald-950">
+            <li>4. OS delivers the event</li>
+            <li>5. Page code runs</li>
+            <li>6. Next frame is drawn</li>
+          </ul>
+          <p class="mt-3 text-[0.6875rem] leading-snug text-emerald-700">Visible in the quick check</p>
+        </div>
+        <div class="hidden items-center justify-center text-slate-300 sm:flex" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5"><path d="M4 12h16m0 0l-5-5m5 5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-slate-500">Inside the screen</p>
+          <ul class="mt-2.5 space-y-1.5 text-[0.8125rem] leading-snug text-slate-700">
+            <li>7. Panel scans out</li>
+            <li>Pixels switch</li>
+          </ul>
+          <p class="mt-3 text-[0.6875rem] leading-snug text-slate-500">After the frame leaves the browser</p>
+        </div>
+      </div>
+      <figcaption class="border-t border-slate-100 px-5 py-3 text-xs leading-relaxed text-slate-500">
+        A phone in slow motion sees all three blocks. The quick check on this page sees the middle one.
+      </figcaption>
+    </figure>
+
+    <p>
+      The number is useful in four ways. It shows whether a new mouse, cable, or receiver actually
+      helped. It separates a slow mouse from a slow screen. It gives you a baseline before you change
+      a setting. And it turns “this feels laggy” into a value you can compare with the next run.
+    </p>
+    <p>
+      Use it before buying hardware, after a driver update, when a game feels heavy, or when a
+      colleague swears the office mouse is fine. Designers notice it while dragging layers. Players
+      notice it on flicks. Most people notice it as small corrections they make without thinking.
+    </p>
+
+    <h2 id="measures">What This Test Measures</h2>
+    <p>
+      A browser joins the chain late. It gets an event after the operating system has already read
+      the report, so it can time what happens next and nothing before. Three parts of that slice
+      matter.
+    </p>
+
+    <h3>Event Delivery</h3>
+    <p>
+      Each click carries a timestamp from the system. The page notes when its own code starts and
+      subtracts, which gives the delivery time: the queue between the operating system and your tab.
+      A healthy machine hands the event over in under 2 ms. A busy one takes longer.
+    </p>
+    <p>
+      Delivery time grows with processor load, with a laptop in power-saving mode, with a tab the
+      browser has pushed to the background, and with extensions that inspect input. It is the part a
+      software cleanup can fix.
+    </p>
+
+    <h3>From Click to Screen</h3>
+    <p>
+      The second part is the frame wait. Once the click reaches the page, the flash can only appear
+      in the next frame the browser draws. A 60 Hz panel draws 60 times a second, so a click that
+      lands just after a frame waits almost a full 16.7 ms for the next one. A 240 Hz panel cuts that
+      to 4.2 ms.
+    </p>
+    <p>
+      The test adds both parts, so every reading is at least one refresh interval. On a slow screen
+      the frame wait is often the larger half, and no mouse upgrade can remove it.
+    </p>
+
+    <h3>Two Waits</h3>
+    <p>
+      Two waits stack up before you see anything: the mouse's next report and the screen's next
+      frame. The frame wait is usually the longer one, which is why a new mouse rarely fixes a laggy
+      feeling on an old panel.
+    </p>
+
+    <figure class="not-prose my-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <p class="text-sm font-semibold text-ink">The longer wait wins</p>
+        <p class="text-[0.6875rem] text-slate-500">Worst case, in milliseconds</p>
+      </div>
+      <ul class="mt-4 space-y-3.5">
+        {
+          waits.map((w) => (
+            <li>
+              <div class="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+                <span class="text-slate-700">{w.label}</span>
+                <span class="font-mono text-xs font-semibold text-ink">{w.value} ms</span>
+              </div>
+              <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  class:list={[
+                    'h-full rounded-full',
+                    w.tone === 'frame' ? 'bg-emerald-500' : 'bg-amber-400',
+                  ]}
+                  style={`width:${w.width}%`}
+                />
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mt-4 text-[0.6875rem] leading-relaxed text-slate-500">
+        A report arrives on a fixed schedule, so a click waits somewhere between zero and one full
+        interval. Same for frames. Measure both before blaming the mouse.
+      </p>
+    </figure>
+
+    <h3>Mouse and You</h3>
+    <p>
+      The quick check starts at the operating system, so the mouse stays out of the total. Its
+      switch, debounce, sensor, and radio are invisible to a web page. The camera method covers them
+      by watching the physical button and the screen in the same shot.
+    </p>
+    <p>
+      Your own reaction time is a third thing, and it is much larger. It moves by tens of
+      milliseconds from click to click, while two good mice differ by one or two. A test that asks
+      you to click when a light appears measures your reflexes, not your hardware.
+    </p>
+
+    <h2 id="affects">What Affects Latency?</h2>
+    <p>
+      Latency has many owners. Some sit in the mouse, some in the computer, some in the screen, and
+      each responds to a different fix. The table gives the usual suspects and their typical share.
+    </p>
+
+    <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+      <table class="w-full min-w-[34rem] border-collapse text-left text-sm">
+        <thead>
+          <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+            <th scope="col" class="px-4 py-3 font-semibold">Factor</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Where it adds time</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Typical size</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {
+            factors.map((f) => (
+              <tr>
+                <th scope="row" class="whitespace-nowrap px-4 py-3 font-medium text-ink">{f.name}</th>
+                <td class="px-4 py-3 text-slate-600">{f.where}</td>
+                <td class="px-4 py-3 text-slate-600">{f.size}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      The list is ordered by how often it explains a bad reading. Start at the top. A 60 Hz screen
+      and a mouse set to 125 Hz can add almost 25 ms between them before the browser does any work.
+    </p>
+
+    <h2 id="how-to-test">How to Test</h2>
+    <p>
+      The quick check takes about a minute. Use the same browser, screen, and desk for every run so
+      the numbers stay comparable.
+    </p>
+    <ol>
+      <li>Close heavy tabs, games, and video calls. A quiet processor gives a cleaner reading.</li>
+      <li>Press <strong>Start Test</strong>, or click straight on the pad.</li>
+      <li>Click at a natural pace 10 to 20 times. Do not hammer; speed is a different test.</li>
+      <li>Move the cursor across the pad for a second or two to sample your polling rate.</li>
+      <li>Read the last, average, and best values, then press <strong>Reset</strong> before the next comparison.</li>
+    </ol>
+    <p>
+      The first click often carries extra overhead, so the page asks for five clicks before calling
+      the average reliable. Press <strong>Esc</strong> or <strong>Reset</strong> to clear the run.
+    </p>
+
+    <h3>Test Modes Explained</h3>
+    <div class="not-prose my-6 grid gap-3 sm:grid-cols-2">
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5">
+        <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-emerald-800">Quick check</p>
+        <p class="mt-2 text-sm leading-relaxed text-emerald-950">
+          Click the pad. The page times the event and the next frame, and estimates polling from
+          cursor movement. No phone, no editing, no extra gear.
+        </p>
+        <p class="mt-3 text-[0.6875rem] text-emerald-700">Covers: computer and screen</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-slate-500">Slow-motion camera</p>
+        <p class="mt-2 text-sm leading-relaxed text-slate-700">
+          Film the button and the screen together with a phone. Count the frames between the button
+          bottoming out and the pad flashing. This is the only method that includes the mouse.
+        </p>
+        <p class="mt-3 text-[0.6875rem] text-slate-500">Covers: the full chain</p>
+      </div>
+    </div>
+
+    <h3>One Frame At</h3>
+    <p>
+      A click can wait up to one frame to appear. That single interval explains more of the felt
+      delay than most people expect, and it is easy to check.
+    </p>
+
+    <figure class="not-prose my-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+      <p class="text-sm font-semibold text-ink">Refresh interval by panel</p>
+      <ul class="mt-4 space-y-2">
+        {
+          refresh.map((r) => (
+            <li class="grid grid-cols-[5.5rem_4.5rem_1fr] items-center gap-3 sm:grid-cols-[6rem_5rem_1fr]">
+              <span class="text-[0.8125rem] font-medium text-slate-700">{r.hz}</span>
+              <span class="font-mono text-xs text-ink">{r.interval}</span>
+              <span class="h-2 overflow-hidden rounded-full bg-slate-100">
+                <span class="block h-full rounded-full bg-emerald-500/80" style={`width:${r.pct}%`} />
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <figcaption class="mt-4 text-[0.6875rem] leading-relaxed text-slate-500">
+        Longer bars mean a longer worst-case wait. Check your current rate in display settings before
+        buying anything.
+      </figcaption>
+    </figure>
+
+    <h3>Your Runs</h3>
+    <p>
+      Keep each comparison simple: change one thing, reset, click twenty times, and write down the
+      average. A note on paper works. So does a text file with lines such as “wired, 1000 Hz, 144 Hz
+      screen, average 12.4 ms”.
+    </p>
+    <p>
+      Run the test three times per setup. Between-run variation of a millisecond or two is normal.
+      Treat bigger differences, and differences that repeat, as real.
+    </p>
+
+    <h3>Slow-Motion Camera</h3>
+    <p>
+      The camera method measures the whole chain. You need a phone, a way to prop it, and a room
+      without direct glare on the screen.
+    </p>
+    <ol>
+      <li>Set the phone to record slow motion. On an iPhone, open Settings, Camera, Record Slo-mo and pick 1080p at 240 fps.</li>
+      <li>Place the phone to the side so the mouse button and the test pad share the frame.</li>
+      <li>Start recording, then click the pad five to ten times at a relaxed pace.</li>
+      <li>Stop, open the clip, and count frames from the button bottoming out to the first green flash.</li>
+      <li>Repeat for the other mouse or connection, then compare the middle values.</li>
+    </ol>
+    <p>
+      A 240 fps clip steps in 4.2 ms, and each count is accurate to about half a frame. Differences
+      smaller than that are inside the method's error, so do not read them as a win for either mouse.
+    </p>
+
+    <h2 id="web-page">How a Web Page Measures Latency</h2>
+    <p>
+      The page cannot read the mouse, the USB bus, or the monitor. It can read timestamps and
+      animation frames, which is enough for a useful number.
+    </p>
+
+    <h3>How the Test Decides</h3>
+    <p>
+      Each click carries the time the browser received it from the system. The gap from that stamp to
+      the page's code running is delivery time. The gap from the code to the next animation frame is
+      the wait for the frame that draws the change. Those two gaps make the reading.
+    </p>
+    <p>
+      Samples below zero or above 250 ms are dropped, since they come from a suspended tab or a clock
+      jump rather than a real click. The page shows the last click, the average of the run, and the
+      best one. The chart keeps the latest twenty. Polling comes from the spacing of pointer events,
+      snapped to a standard rate such as 125, 500, 1000, or 8000 Hz.
+    </p>
+
+    <figure class="not-prose my-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+      <div class="border-b border-slate-100 bg-paper-2 px-5 py-3">
+        <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">What the timer covers</p>
+      </div>
+      <div class="grid gap-2 p-5 sm:grid-cols-4 sm:gap-1.5">
+        {
+          [
+            { t: 'Event stamped', d: 'System time', tone: 'start' },
+            { t: 'Page code runs', d: 'Delivery gap', tone: 'mid' },
+            { t: 'Next frame', d: 'Frame wait', tone: 'mid' },
+            { t: 'Pixels change', d: 'Not timed', tone: 'end' },
+          ].map((s, i) => (
+            <div class="relative rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
+              <p class="font-mono text-[0.625rem] text-slate-400">0{i + 1}</p>
+              <p class="mt-1 text-[0.8125rem] font-semibold text-ink">{s.t}</p>
+              <p class="mt-0.5 text-[0.6875rem] leading-snug text-slate-500">{s.d}</p>
+            </div>
+          ))
+        }
+      </div>
+      <p class="border-t border-slate-100 px-5 py-3 text-xs leading-relaxed text-slate-500">
+        The measured bracket runs from step 1 to step 3. The monitor's own processing and the pixels
+        are added after the timer stops.
+      </p>
+    </figure>
+
+    <h3>Counting Frames in Your Video</h3>
+    <p>
+      A slow-motion clip is stored at its recording rate, so each step through it is one real frame.
+      At 240 fps that is 4.17 ms per step. Count from the frame where the button stops moving down to
+      the first frame where the pad turns green, then subtract the frame numbers.
+    </p>
+    <p>
+      On a Mac, open the clip in QuickTime Player and use the arrow keys to step. On Windows or
+      Linux, open it in VLC and press E. The Photos app only scrubs, so on a phone use an editor with
+      frame stepping, such as CapCut or LumaFusion, or send the clip to a computer.
+    </p>
+
+    <div class="not-prose my-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:grid-cols-3 sm:p-6">
+      <div class="rounded-lg bg-slate-900 p-3">
+        <div class="h-20 rounded bg-slate-800"></div>
+        <p class="mt-2 font-mono text-[0.6875rem] text-slate-400">Frame A</p>
+        <p class="text-[0.6875rem] leading-snug text-slate-400">Button bottoms out</p>
+      </div>
+      <div class="rounded-lg bg-slate-900 p-3">
+        <div class="h-20 rounded bg-slate-800"></div>
+        <p class="mt-2 font-mono text-[0.6875rem] text-slate-400">Frame A+1</p>
+        <p class="text-[0.6875rem] leading-snug text-slate-400">Still dark, no change</p>
+      </div>
+      <div class="rounded-lg bg-slate-900 p-3">
+        <div class="h-20 rounded bg-emerald-400/90"></div>
+        <p class="mt-2 font-mono text-[0.6875rem] text-emerald-300">Frame B</p>
+        <p class="text-[0.6875rem] leading-snug text-slate-300">Pad flashes. B minus A is the count</p>
+      </div>
+    </div>
+
+    <h2 id="reading">Reading Your Result</h2>
+    <p>
+      The bands below describe click-to-frame time through a browser. They are not lab figures for a
+      mouse, and they include your screen. Use them to spot a slow setup, not to compare spec sheets.
+    </p>
+
+    <figure class="not-prose my-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+      <div class="flex h-9 overflow-hidden rounded-lg text-[0.6875rem] font-semibold text-white">
+        <div class="flex w-[17%] items-center justify-center bg-emerald-600">Under 10</div>
+        <div class="flex w-[17%] items-center justify-center bg-teal-600">10–20</div>
+        <div class="flex w-[33%] items-center justify-center bg-amber-500">20–40</div>
+        <div class="flex w-[33%] items-center justify-center bg-red-600">Over 40</div>
+      </div>
+      <div class="mt-3 flex justify-between font-mono text-[0.625rem] text-slate-400">
+        <span>0 ms</span><span>10</span><span>20</span><span>40</span><span>60+</span>
+      </div>
+      <div class="mt-4 grid gap-2 text-[0.8125rem] sm:grid-cols-2">
+        <p class="flex gap-2"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-600"></span><span><strong class="text-ink">Under 10 ms:</strong> quick handling and a fast screen.</span></p>
+        <p class="flex gap-2"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-600"></span><span><strong class="text-ink">10–20 ms:</strong> fine for fast games and precise work.</span></p>
+        <p class="flex gap-2"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500"></span><span><strong class="text-ink">20–40 ms:</strong> room to improve in refresh or load.</span></p>
+        <p class="flex gap-2"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-600"></span><span><strong class="text-ink">Over 40 ms:</strong> noticeable delay; check the chain.</span></p>
+      </div>
+    </figure>
+
+    <h3>Latency Benchmarks</h3>
+    <p>
+      A reading of 4 ms on a 60 Hz screen means the browser and processor did their part; the frame
+      wait is simply hidden inside the number. The bands below put that in context.
+    </p>
+
+    <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+      <table class="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <thead>
+          <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+            <th scope="col" class="px-4 py-3 font-semibold">Reading</th>
+            <th scope="col" class="px-4 py-3 font-semibold">What it suggests</th>
+            <th scope="col" class="px-4 py-3 font-semibold">First move</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr>
+            <th scope="row" class="whitespace-nowrap px-4 py-3 font-medium text-emerald-700">Under 10 ms</th>
+            <td class="px-4 py-3 text-slate-600">The computer reacts fast and the frame wait is short.</td>
+            <td class="px-4 py-3 text-slate-600">Nothing. Test another mouse for fun.</td>
+          </tr>
+          <tr>
+            <th scope="row" class="whitespace-nowrap px-4 py-3 font-medium text-teal-700">10–20 ms</th>
+            <td class="px-4 py-3 text-slate-600">Normal for a 60 to 144 Hz screen with light load.</td>
+            <td class="px-4 py-3 text-slate-600">Raise refresh before buying a mouse.</td>
+          </tr>
+          <tr>
+            <th scope="row" class="whitespace-nowrap px-4 py-3 font-medium text-amber-700">20–40 ms</th>
+            <td class="px-4 py-3 text-slate-600">A slow panel, a busy processor, or a low polling rate.</td>
+            <td class="px-4 py-3 text-slate-600">Close background work, then check polling.</td>
+          </tr>
+          <tr>
+            <th scope="row" class="whitespace-nowrap px-4 py-3 font-medium text-red-700">Over 40 ms</th>
+            <td class="px-4 py-3 text-slate-600">Queueing, throttling, or a wireless link in trouble.</td>
+            <td class="px-4 py-3 text-slate-600">Try a wired mouse on a direct port.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Camera counts have their own precision. The table shows how fine the grid is at each recording
+      rate.
+    </p>
+
+    <div class="not-prose my-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {
+        cameraRates.map((c) => (
+          <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center shadow-sm">
+            <p class="font-mono text-sm font-semibold text-ink">{c.fps}</p>
+            <p class="mt-1 text-[0.6875rem] text-slate-500">{c.step} per frame</p>
+            <p class="mt-0.5 text-[0.6875rem] font-medium text-emerald-700">{c.precision}</p>
+          </div>
+        ))
+      }
+    </div>
+
+    <h2 id="wrong">Readings That Look Wrong</h2>
+    <p>
+      Some numbers look alarming and are normal. Others are a real fault. These four cover most of
+      what people ask about.
+    </p>
+
+    <h3>Delivery Often Over 2 ms</h3>
+    <p>
+      Clicks are sitting in a queue. Close games, video calls, and animation-heavy tabs, then disable
+      extensions one at a time. On a laptop, plug in the charger and set the power plan to best
+      performance. If the average stays above 4 ms with an idle machine, a driver or a background
+      service is worth a look.
+    </p>
+
+    <h3>Polling Rate Only 125 Hz</h3>
+    <p>
+      A gaming mouse set to 1000 Hz should read near 1000. A reading of 125 usually means the mouse
+      is in its low-power mode, the receiver sits in a hub or behind a monitor, or the vendor software
+      reset after an update. Move the receiver to a rear port, check the setting, and try a fresh
+      battery.
+    </p>
+
+    <h3>Frame Wait Is the Longest Part</h3>
+    <p>
+      That is expected on a 60 Hz screen. The wait is the refresh interval, and only a faster display
+      shortens it. Check that the panel runs at its rated rate in display settings; a 144 Hz monitor
+      left at 60 Hz is a common find. Cable and port limits matter too, since some HDMI links cap the
+      rate.
+    </p>
+
+    <h3>Polling Rate Not Readable</h3>
+    <p>
+      The estimate needs steady movement. Move the cursor in slow circles across the pad for two
+      seconds. A trackpad or a touch screen has no fixed report schedule, so the value can stay blank
+      and that is not a fault. Browsers merge some pointer events during fast motion, which can
+      under-read a very high polling rate.
+    </p>
+
+    <h2 id="limits">Browser Limitations</h2>
+    <p>
+      A web page is a useful meter, not a laboratory instrument. These limits are built into the
+      platform, and knowing them keeps the numbers honest.
+    </p>
+    <ul>
+      <li><strong>No hardware access.</strong> The page cannot read the sensor, the switch, or the USB bus, so the mouse side stays outside the quick check.</li>
+      <li><strong>Event merging.</strong> Chrome and other browsers combine rapid pointer events, which can hide very high report rates and shift polling estimates.</li>
+      <li><strong>Background throttling.</strong> A tab that loses focus gets fewer frames, and readings jump. Keep the tab in front while testing.</li>
+      <li><strong>Frame timing is an estimate.</strong> The page knows when it asked for a frame and when the callback ran, not when the panel finished switching pixels.</li>
+      <li><strong>Monitor processing is invisible.</strong> Scaling, motion smoothing, and panel response happen after the browser hands over the frame.</li>
+      <li><strong>Results vary by browser and system.</strong> Compare runs in the same browser on the same machine, not across devices.</li>
+    </ul>
+
+    <h2 id="reduce">How to Reduce Mouse Latency</h2>
+    <p>
+      Work from the largest, cheapest gain to the smallest. Change one thing, test, and keep the
+      change only if the average improves.
+    </p>
+
+    <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+      <table class="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <thead>
+          <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+            <th scope="col" class="px-4 py-3 font-semibold">Change</th>
+            <th scope="col" class="px-4 py-3 font-semibold">What it buys</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Effort</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {
+            fixes.map((f) => (
+              <tr>
+                <th scope="row" class="px-4 py-3 font-medium text-ink">{f.change}</th>
+                <td class="px-4 py-3 text-slate-600">{f.gain}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-slate-600">{f.effort}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3>To Lower Latency, Change This First</h3>
+    <p>
+      Start with the screen. Set the highest refresh rate your panel supports, then confirm it in the
+      display menu, since a new monitor often ships at 60 Hz. Turn off motion smoothing and extra
+      image processing in the monitor menu. On a laptop, check that the panel is not running in a
+      battery-saving mode.
+    </p>
+    <p>
+      Next, fix the connection. Use a rear USB port on the desktop, skip hubs and extension cables,
+      and keep a 2.4 GHz receiver away from USB 3 ports and metal. Set polling to 1000 Hz in the
+      vendor software, such as Logitech G HUB, Razer Synapse, SteelSeries Engine, or Corsair iCUE.
+      Turn off USB selective suspend in the Windows power settings.
+    </p>
+    <p>
+      Leave the mouse last. Modern sensors are close enough that shape, weight, and a stable
+      connection matter more than a spec-sheet latency figure. In games, features such as NVIDIA
+      Reflex or AMD Anti-Lag cut the render queue on the game's side; they do not change this
+      browser test.
+    </p>
+
+    <h2 id="faq">Frequently Asked Questions</h2>
+    <div class="not-prose divide-y divide-slate-200 border-y border-slate-200">
+      {
+        faqs.map((item) => (
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.9375rem] font-semibold text-ink marker:hidden">
+              <h3 class="text-[0.9375rem] font-semibold">{item.q}</h3>
+              <svg viewBox="0 0 16 16" fill="none" class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-45" aria-hidden="true">
+                <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="mt-2.5 pr-8 text-sm leading-relaxed text-slate-600">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+
+    <h2 id="related">Related Tools</h2>
+    <p>
+      Latency is one part of mouse performance. These checks cover the rest, from report rate to
+      sensor behaviour.
+    </p>
+
+    <div class="not-prose my-6 grid gap-3 sm:grid-cols-2">
+      {
+        related.map((tool) => (
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h3 class="text-sm font-semibold text-ink">{tool.name}</h3>
+            <p class="mt-1 text-[0.8125rem] leading-relaxed text-slate-500">{tool.text}</p>
+          </div>
+        ))
+      }
+    </div>
+    <p>
+      For questions about the site, see the <a href="/about">about page</a> or
+      <a href="/contact">contact us</a>. The <a href="/privacy-policy">privacy policy</a> explains
+      what stays on your device.
+    </p>
+
+    <div class="not-prose mt-10 rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 sm:p-6">
+      <h2 class="mt-0 text-base font-semibold text-ink">Ready to check your mouse response time?</h2>
+      <p class="mb-4 mt-1 text-sm text-slate-600">
+        Run the free test again after each change to see whether it helped.
+      </p>
+      <a href="#test" class="cta-button inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+        Test mouse latency now
+        <svg viewBox="0 0 16 16" fill="none" class="h-4 w-4" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </a>
+    </div>
+  </div>
+</article>
