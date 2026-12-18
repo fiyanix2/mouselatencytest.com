@@ -1,0 +1,453 @@
+---
+import { games } from '../../data/games';
+
+// Sensitivity converter. Same cm/360 across games:
+// target sensitivity = source sensitivity x source yaw / target yaw.
+---
+
+<section id="tool" class="scroll-mt-24" aria-labelledby="conv-heading">
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-7">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        <h2 id="conv-heading" class="text-sm font-semibold text-ink">Live sensitivity converter</h2>
+        <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-emerald-700">Updates as you type</span>
+      </div>
+      <p class="text-xs text-slate-500">Runs 100% in your browser · nothing is uploaded</p>
+    </div>
+
+    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
+      <!-- Inputs + table -->
+      <div class="flex flex-col gap-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <h3 class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Convert from one game to another</h3>
+
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="conv-from" class="block text-sm font-medium text-slate-700">From game</label>
+              <select
+                id="conv-from"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base font-medium text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              >
+                {games.map((g, i) => <option value={g.id} data-yaw={g.yaw} data-short={g.short} selected={i === 0}>{g.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label for="conv-to" class="block text-sm font-medium text-slate-700">To game</label>
+              <select
+                id="conv-to"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base font-medium text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              >
+                {games.map((g, i) => <option value={g.id} data-yaw={g.yaw} data-short={g.short} selected={i === 1}>{g.name}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label for="conv-sens" class="block text-sm font-medium text-slate-700">Sensitivity in <span id="conv-from-name">Valorant</span></label>
+              <input
+                id="conv-sens"
+                type="number"
+                inputmode="decimal"
+                min="0.001"
+                step="0.01"
+                value="0.35"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base font-semibold text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              />
+              <p id="conv-hint" class="mt-2 text-[0.6875rem] leading-relaxed text-slate-500">Use the in-game sensitivity value, for example 0.35.</p>
+            </div>
+
+            <div>
+              <label for="conv-dpi" class="block text-sm font-medium text-slate-700">Mouse DPI</label>
+              <input
+                id="conv-dpi"
+                type="number"
+                inputmode="numeric"
+                min="100"
+                max="40000"
+                step="50"
+                value="800"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base font-semibold text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              />
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                {
+                  [400, 800, 1600, 3200].map((v) => (
+                    <button
+                      type="button"
+                      data-value={v}
+                      class="conv-preset rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[0.6875rem] font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      {v}
+                    </button>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+            <button
+              id="conv-swap"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+            >
+              <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4 7h12m0 0l-3-3m3 3l-3 3M16 13H4m0 0l3 3m-3-3l3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Swap games
+            </button>
+            <button
+              id="conv-reset"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+            >
+              <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M4 10a6 6 0 101.8-4.3M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Reset
+            </button>
+            <p class="text-[0.6875rem] leading-relaxed text-slate-500">Swapping copies the converted value back so you can round-trip.</p>
+          </div>
+        </div>
+
+        <!-- All games table -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-xs font-semibold text-slate-600">Every supported game at this turn distance</h3>
+            <span class="text-[0.6875rem] text-slate-500">at <span id="conv-table-dpi">800</span> DPI</span>
+          </div>
+          <div class="mt-3 overflow-x-auto">
+            <table class="w-full min-w-[22rem] border-collapse text-left text-sm">
+              <thead>
+                <tr class="text-[0.6875rem] uppercase tracking-wide text-slate-500">
+                  <th scope="col" class="py-2 pr-3 font-semibold">Game</th>
+                  <th scope="col" class="py-2 pr-3 text-right font-semibold">Sensitivity</th>
+                  <th scope="col" class="py-2 text-right font-semibold">cm / 360°</th>
+                </tr>
+              </thead>
+              <tbody id="conv-tbody" class="divide-y divide-slate-100">
+                {
+                  games.map((g) => (
+                    <tr data-game={g.id} data-yaw={g.yaw} data-short={g.short} class="conv-row">
+                      <th scope="row" class="py-2.5 pr-3 font-medium text-slate-700">
+                        <span class="conv-row-name">{g.short}</span>
+                        <span class="conv-tag ml-1.5 hidden rounded px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide"></span>
+                      </th>
+                      <td class="conv-row-sens py-2.5 pr-3 text-right font-mono font-semibold text-ink">—</td>
+                      <td class="conv-row-cm py-2.5 text-right font-mono text-slate-600">—</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="flex flex-col">
+        <div class="rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Sensitivity in <span id="conv-to-title">CS2 / CS:GO</span></p>
+            <span id="conv-badge" class="rounded-full bg-emerald-50 px-2.5 py-1 text-[0.6875rem] font-semibold text-emerald-700">Converted</span>
+          </div>
+          <div class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span id="conv-result" class="font-mono text-[2.75rem] font-semibold leading-none tracking-tight text-ink">1.11</span>
+            <button
+              id="conv-copy"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[0.6875rem] font-semibold text-slate-600 shadow-sm transition-colors hover:bg-slate-50 active:bg-slate-100"
+            >
+              <svg viewBox="0 0 16 16" fill="none" class="h-3 w-3" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4" /><path d="M10.5 5.5v-1a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4.5v5A1.5 1.5 0 004 11h1" stroke="currentColor" stroke-width="1.4" /></svg>
+              <span id="conv-copy-label">Copy</span>
+            </button>
+          </div>
+          <p id="conv-sub" class="mt-2 min-h-[2.5rem] text-xs leading-relaxed text-slate-500">
+            0.35 in Valorant at 800 DPI equals 1.11 in CS2 / CS:GO. Both settings turn the same distance.
+          </p>
+
+          <dl class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">cm / 360°</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="conv-cm">—</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">eDPI</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="conv-edpi">—</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Counts per 360°</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="conv-counts">—</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Sensitivity ratio</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="conv-ratio">—</span></dd>
+            </div>
+          </dl>
+
+          <div class="mt-4 rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+            <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">Formula</p>
+            <p id="conv-formula" class="mt-1 font-mono text-sm font-medium text-ink">0.35 × 0.07 ÷ 0.022 = 1.114</p>
+          </div>
+        </div>
+
+        <!-- Turn distance scale -->
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-xs font-semibold text-slate-600">Turn distance scale</h3>
+            <span class="text-[0.6875rem] text-slate-500">0 – 80 cm per 360°</span>
+          </div>
+          <div class="mt-5">
+            <div class="relative h-3 rounded-full bg-slate-100">
+              <div class="absolute inset-y-0 left-[25%] w-[50%] rounded-full bg-emerald-100" title="Typical competitive range"></div>
+              <div id="conv-marker" class="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-emerald-500 shadow-[0_2px_8px_rgba(5,150,105,0.45)] transition-[left] duration-300 ease-out" style="left:50%"></div>
+            </div>
+            <div class="mt-2 flex justify-between font-mono text-[0.625rem] text-slate-400">
+              <span>0</span><span>20</span><span>40</span><span>60</span><span>80</span>
+            </div>
+          </div>
+          <p id="conv-scale-note" class="mt-3 text-xs leading-relaxed text-slate-500">
+            The shaded band is 20–60 cm per full turn, where most competitive players sit. Lighter numbers
+            mean a faster turn; heavier numbers mean a slower, more controlled one.
+          </p>
+          <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.625rem] text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-3 rounded-full bg-emerald-100 ring-1 ring-emerald-200"></span>Typical range 20–60 cm</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>Your turn distance</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-paper-2 px-5 py-3.5 text-[0.6875rem] sm:px-7">
+      <span class="font-medium text-emerald-700">Target sensitivity = source sensitivity × source yaw ÷ target yaw</span>
+      <span class="ml-auto text-slate-500">cm / 360° = 360 ÷ (DPI × sensitivity × yaw)</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  const fromSelect = document.getElementById('conv-from');
+  const toSelect = document.getElementById('conv-to');
+  const sensInput = document.getElementById('conv-sens');
+  const dpiInput = document.getElementById('conv-dpi');
+  const fromName = document.getElementById('conv-from-name');
+  const hint = document.getElementById('conv-hint');
+  const swapBtn = document.getElementById('conv-swap');
+  const resetBtn = document.getElementById('conv-reset');
+  const copyBtn = document.getElementById('conv-copy');
+  const copyLabel = document.getElementById('conv-copy-label');
+  const presetBtns = [...document.querySelectorAll('.conv-preset')];
+  const rows = [...document.querySelectorAll('.conv-row')];
+
+  const toTitle = document.getElementById('conv-to-title');
+  const resultEl = document.getElementById('conv-result');
+  const subEl = document.getElementById('conv-sub');
+  const badge = document.getElementById('conv-badge');
+  const cmEl = document.getElementById('conv-cm');
+  const edpiEl = document.getElementById('conv-edpi');
+  const countsEl = document.getElementById('conv-counts');
+  const ratioEl = document.getElementById('conv-ratio');
+  const formulaEl = document.getElementById('conv-formula');
+  const tableDpi = document.getElementById('conv-table-dpi');
+  const marker = document.getElementById('conv-marker');
+  const scaleNote = document.getElementById('conv-scale-note');
+
+  // Game names and hints come straight from the selected option text.
+  function gameOf(select) {
+    const opt = select.options[select.selectedIndex];
+    return {
+      id: opt.value,
+      name: opt.textContent,
+      yaw: parseFloat(opt.dataset.yaw),
+      short: opt.dataset.short || opt.textContent,
+    };
+  }
+
+  function formatSens(n) {
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    if (n >= 100) return n.toFixed(1);
+    const fixed = String(parseFloat(n.toFixed(4)));
+    if (!fixed.includes('.')) return n.toFixed(2);
+    const decimals = fixed.split('.')[1].length;
+    return decimals < 2 ? n.toFixed(2) : fixed;
+  }
+
+  function formatCm(n) {
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : n.toFixed(0)) + ' cm';
+  }
+
+  const hintFor = (game) => `Use the value shown in ${game.short} for the hipfire or look sensitivity.`;
+
+  function syncPresets() {
+    const dpi = parseFloat(dpiInput.value);
+    presetBtns.forEach((btn) => {
+      const on = Number.isFinite(dpi) && Math.abs(dpi - parseFloat(btn.dataset.value)) < 0.5;
+      btn.className =
+        'conv-preset rounded-md border px-2 py-1 font-mono text-[0.6875rem] font-medium transition-colors ' +
+        (on
+          ? 'border-emerald-500 bg-emerald-600 text-white'
+          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700');
+    });
+  }
+
+  function compute() {
+    const from = gameOf(fromSelect);
+    const to = gameOf(toSelect);
+    const sens = parseFloat(sensInput.value);
+    const dpi = parseFloat(dpiInput.value);
+    const validSens = Number.isFinite(sens) && sens > 0;
+    const validDpi = Number.isFinite(dpi) && dpi > 0;
+
+    fromName.textContent = from.name;
+    hint.textContent = hintFor(from);
+    toTitle.textContent = to.name;
+    tableDpi.textContent = validDpi ? String(Math.round(dpi)) : '—';
+
+    // Update the all-games table.
+    rows.forEach((row) => {
+      const yaw = parseFloat(row.dataset.yaw);
+      const gameId = row.dataset.game;
+      const sensCell = row.querySelector('.conv-row-sens');
+      const cmCell = row.querySelector('.conv-row-cm');
+      const tag = row.querySelector('.conv-tag');
+      const isFrom = gameId === from.id;
+      const isTo = gameId === to.id;
+
+      if (validSens) {
+        const rowSens = (sens * from.yaw) / yaw;
+        sensCell.textContent = formatSens(rowSens);
+        cmCell.textContent = validDpi ? formatCm(360 / (dpi * rowSens * yaw)) : '—';
+      } else {
+        sensCell.textContent = '—';
+        cmCell.textContent = '—';
+      }
+
+      row.className =
+        'conv-row ' +
+        (isTo
+          ? 'bg-emerald-50/70'
+          : isFrom
+            ? 'bg-slate-50'
+            : '');
+      if (isTo) {
+        tag.textContent = 'Target';
+        tag.className = 'conv-tag ml-1.5 inline-block rounded bg-emerald-600 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white';
+      } else if (isFrom) {
+        tag.textContent = 'From';
+        tag.className = 'conv-tag ml-1.5 inline-block rounded bg-slate-200 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-slate-600';
+      } else {
+        tag.textContent = '';
+        tag.className = 'conv-tag ml-1.5 hidden rounded px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide';
+      }
+    });
+
+    if (!validSens) {
+      resultEl.textContent = '—';
+      subEl.textContent = 'Enter the sensitivity you use in the first game. A positive number is needed to convert.';
+      badge.textContent = 'Waiting';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-slate-100 text-slate-500';
+      cmEl.textContent = '—';
+      edpiEl.textContent = '—';
+      countsEl.textContent = '—';
+      ratioEl.textContent = '—';
+      formulaEl.textContent = 'sensitivity × source yaw ÷ target yaw';
+      marker.style.left = '0%';
+      scaleNote.textContent = 'Enter a sensitivity to place your turn distance on the scale.';
+      return;
+    }
+
+    const targetSens = (sens * from.yaw) / to.yaw;
+    const targetText = formatSens(targetSens);
+    const ratio = from.yaw / to.yaw;
+    const sameGame = from.id === to.id;
+
+    resultEl.textContent = targetText;
+    formulaEl.textContent = `${formatSens(sens)} × ${from.yaw} ÷ ${to.yaw} = ${String(parseFloat(targetSens.toFixed(4)))}`;
+    ratioEl.textContent = '× ' + (Math.abs(ratio - 1) < 0.0005 ? '1.00' : ratio >= 10 ? ratio.toFixed(1) : ratio.toFixed(2));
+    countsEl.textContent = Math.round(360 / (sens * from.yaw)).toLocaleString('en-US');
+
+    if (sameGame) {
+      badge.textContent = 'Same game';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-slate-100 text-slate-600';
+      subEl.textContent = `Source and target are both ${to.name}, so the value stays at ${targetText}. Pick a different target game to convert.`;
+    } else {
+      badge.textContent = 'Converted';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-emerald-50 text-emerald-700';
+      subEl.textContent = validDpi
+        ? `${formatSens(sens)} in ${from.name} at ${Math.round(dpi)} DPI equals ${targetText} in ${to.name}. Both settings turn the same distance.`
+        : `${formatSens(sens)} in ${from.name} equals ${targetText} in ${to.name}. Enter a DPI above to see the turn distance in centimetres.`;
+    }
+
+    if (validDpi) {
+      const cm = 360 / (dpi * sens * from.yaw);
+      cmEl.textContent = formatCm(cm);
+      edpiEl.textContent = String(Math.round(dpi * sens * 10) / 10);
+      const pct = Math.max(0, Math.min(1, cm / 80)) * 100;
+      marker.style.left = pct + '%';
+      scaleNote.textContent =
+        cm < 20
+          ? `At ${formatCm(cm)} per turn you sit below the typical band: fast turns, less room for small adjustments.`
+          : cm > 60
+            ? `At ${formatCm(cm)} per turn you sit above the typical band: very steady aim that needs long arm sweeps.`
+            : `At ${formatCm(cm)} per turn you sit inside the 20–60 cm band most competitive players use.`;
+    } else {
+      cmEl.textContent = '—';
+      edpiEl.textContent = '—';
+      marker.style.left = '0%';
+      scaleNote.textContent = 'Enter a valid DPI to place your turn distance on the scale.';
+    }
+  }
+
+  function onInput() {
+    syncPresets();
+    compute();
+    copyLabel.textContent = 'Copy';
+  }
+
+  [fromSelect, toSelect, sensInput, dpiInput].forEach((el) => el.addEventListener('input', onInput));
+  [fromSelect, toSelect].forEach((el) => el.addEventListener('change', onInput));
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      dpiInput.value = btn.dataset.value;
+      onInput();
+    });
+  });
+
+  swapBtn.addEventListener('click', () => {
+    const fromValue = fromSelect.value;
+    const toValue = toSelect.value;
+    if (fromValue === toValue) return;
+    const sens = parseFloat(sensInput.value);
+    const fromYaw = parseFloat(fromSelect.options[fromSelect.selectedIndex].dataset.yaw);
+    const toYaw = parseFloat(toSelect.options[toSelect.selectedIndex].dataset.yaw);
+    fromSelect.value = toValue;
+    toSelect.value = fromValue;
+    if (Number.isFinite(sens) && sens > 0) {
+      // Copy the converted value across so the round trip lands back where it started.
+      sensInput.value = String(parseFloat(((sens * fromYaw) / toYaw).toFixed(4)));
+    }
+    onInput();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    fromSelect.value = 'valorant';
+    toSelect.value = 'cs2';
+    sensInput.value = '0.35';
+    dpiInput.value = '800';
+    onInput();
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const text = resultEl.textContent || '';
+    if (!text || text === '—') return;
+    try {
+      await navigator.clipboard.writeText(text);
+      copyLabel.textContent = 'Copied';
+    } catch {
+      copyLabel.textContent = 'Press Ctrl+C';
+    }
+    setTimeout(() => (copyLabel.textContent = 'Copy'), 1600);
+  });
+
+  syncPresets();
+  compute();
+</script>

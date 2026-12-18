@@ -1,0 +1,160 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolHero from '../components/ToolHero.astro';
+import MouseTesterTool from '../components/tools/MouseTesterTool.astro';
+import FaqSection from '../components/FaqSection.astro';
+import RelatedTools from '../components/RelatedTools.astro';
+
+const path = '/mouse-tester';
+const faqs = [
+  {
+    q: 'What does a mouse tester check?',
+    a: 'This one checks five mouse buttons (left, middle, right, and both side buttons), the scroll wheel in both directions, your click rate in clicks per second, and the time gap between left clicks to spot double-click faults.',
+  },
+  {
+    q: 'My side buttons do not register. What is wrong?',
+    a: 'Many mice ship with side buttons mapped to keyboard keys or browser back and forward, and some onboard profiles send nothing at all until the vendor app sets them to mouse buttons 3 and 4. Check the button assignment in G HUB, Synapse, iCUE, or SteelSeries Engine first.',
+  },
+  {
+    q: 'Why are my side buttons going back in the browser?',
+    a: 'Inside the test pad the page blocks the default back and forward behaviour, which works in current Chrome, Edge, Firefox, and Safari. If your browser or an extension still navigates away, open the page in a fresh tab and avoid extensions that remap mouse buttons.',
+  },
+  {
+    q: 'How do I know if my mouse has a double-click problem?',
+    a: 'Press the left button once, slowly, several times. A healthy switch sends one press per click. If the counter reports two presses with a gap under 80 ms from a single press, the switch is bouncing and will start double-clicking on its own.',
+  },
+  {
+    q: 'Is my click rate score a hardware limit?',
+    a: 'No. Clicks per second depends on how fast your finger moves and on how many clicks the browser delivers, and it is not a latency figure. Use the mouse latency test on the home page to measure click-to-screen delay instead.',
+  },
+  {
+    q: 'Does the mouse tester work on a phone or tablet?',
+    a: 'A touch screen only sends the primary button, so the test can show touch presses but cannot check right click, middle click, side buttons, or the wheel. Use a desktop or laptop with a mouse for a full check.',
+  },
+];
+---
+
+<Layout
+  title="Mouse Tester – Test Mouse Buttons, Scroll Wheel & Double-Click Online Free"
+  description="Free online mouse tester. Press each button and watch it light up on a live mouse diagram, check both wheel directions, click rate, and double-click faults in one place."
+  path={path}
+>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })}
+  />
+  <ToolHero
+    kicker="Free browser tool · No install"
+    title="Mouse Tester"
+    description="Press every button, roll the wheel, and check for double-click faults. Each press lights up on the mouse diagram so a dead button is easy to spot."
+  />
+
+  <div class="container-page -mt-2 pb-4 pt-6 sm:pt-8">
+    <MouseTesterTool />
+  </div>
+
+  <div class="container-page">
+    <article class="prose-legal mx-auto mt-14 max-w-3xl sm:mt-16">
+      <h2 id="what-it-checks">What the Mouse Tester Checks</h2>
+      <p>
+        A mouse can fail in small ways that are hard to notice during normal work. A right button
+        that misses the first press, a side button that sends nothing, or a left switch that fires
+        twice from one press all waste time once you know what to look for. This tester covers the
+        parts you can reach from a browser.
+      </p>
+
+      <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full min-w-[32rem] border-collapse text-left text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-4 py-3 font-semibold">Check</th>
+              <th scope="col" class="px-4 py-3 font-semibold">How it works</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Healthy result</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">Five buttons</th>
+              <td class="px-4 py-3 align-top text-slate-600">Each button lights its own area on the diagram and gets ticked off the list.</td>
+              <td class="px-4 py-3 align-top text-slate-600">All 5 found, every press first time</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">Scroll wheel</th>
+              <td class="px-4 py-3 align-top text-slate-600">Every up and down wheel event is counted.</td>
+              <td class="px-4 py-3 align-top text-slate-600">Both directions register, one event per notch</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">Click rate</th>
+              <td class="px-4 py-3 align-top text-slate-600">Left clicks in the last second, plus your best run.</td>
+              <td class="px-4 py-3 align-top text-slate-600">Steady readings that match your clicking speed</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">Double-click gap</th>
+              <td class="px-4 py-3 align-top text-slate-600">Time between the last two left presses. Gaps under 80 ms are flagged.</td>
+              <td class="px-4 py-3 align-top text-slate-600">No flagged gaps from slow, single presses</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="how-to-test">How to Run a Full Check</h2>
+      <ol>
+        <li>Move the pointer into the dark pad and leave it there. The pad suppresses right click and browser back shortcuts, so side buttons land in the test.</li>
+        <li>Press the left button slowly, five times. Watch the left side of the diagram light up on every press and the counter tick up once per click.</li>
+        <li>Press the right button and click the wheel down. Both areas should light with a single press.</li>
+        <li>Press the rear thumb button, then the front thumb button. Their shapes light up on the left edge of the diagram.</li>
+        <li>Roll the wheel up and down a few notches. Both counters should move.</li>
+        <li>Click the left button ten times as fast as you can, rest, then try twice quickly to see your double-click gap.</li>
+      </ol>
+      <p>
+        Press <strong>Reset</strong> between rounds so old presses do not blend into new ones. Nothing
+        you press leaves your computer; the counts exist only in this tab.
+      </p>
+
+      <h2 id="double-click">Double-Click Faults and Switch Chatter</h2>
+      <p>
+        A mouse switch is a small metal contact that closes when you press. Over time the metal can
+        bounce as it closes, sending two press events from one physical click. Games react to both,
+        which is why a failing switch makes a rifle fire two shots or a menu open something you did
+        not pick.
+      </p>
+      <p>
+        The tester flags any pair of left clicks less than 80 ms apart. If you deliberately double
+        click, that is expected. To check for a fault, press the button slowly and firmly ten times,
+        with a second between presses. A healthy switch shows zero flagged gaps. If slow presses
+        keep producing gaps under 80 ms, the switch is on its way out. Cleaning around the button
+        sometimes helps for a while. Replacing the switch, or the mouse, is the lasting fix.
+      </p>
+      <p>
+        An adjustable double-click speed in your operating system sets the window a double-click
+        should land within, not the chatter window. Switch chatter usually arrives far faster, under
+        40 ms, while an intended double-click sits around 100 to 250 ms.
+      </p>
+
+      <h2 id="failing-button">If a Button Does Not Register</h2>
+      <ul>
+        <li><strong>Check the button assignment.</strong> Side buttons often ship mapped to keyboard keys or browser navigation. Open G HUB, Synapse, iCUE, or SteelSeries Engine and set them to mouse button 4 and 5.</li>
+        <li><strong>Try another USB port.</strong> Use a port on the computer itself rather than a hub, a dock, or a monitor.</li>
+        <li><strong>Test a second profile.</strong> Onboard memory profiles can hold old bindings. Switch to the default profile and retry.</li>
+        <li><strong>Listen to the click.</strong> If the press feels mushy or needs several attempts, the switch or its spring has worn. That needs a repair.</li>
+      </ul>
+      <p>
+        When the buttons pass, finish the sweep with the
+        <a href="/mouse-scroll-wheel-test">scroll wheel test</a> for step sizes and jumps, then check
+        click-to-screen delay on the <a href="/">mouse latency test</a>.
+      </p>
+    </article>
+  </div>
+
+  <FaqSection faqs={faqs} />
+  <RelatedTools current={path} />
+</Layout>

@@ -1,0 +1,156 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolHero from '../components/ToolHero.astro';
+import ScrollWheelTool from '../components/tools/ScrollWheelTool.astro';
+import FaqSection from '../components/FaqSection.astro';
+import RelatedTools from '../components/RelatedTools.astro';
+
+const path = '/mouse-scroll-wheel-test';
+const faqs = [
+  {
+    q: 'Why does one notch sometimes send several wheel events?',
+    a: 'Free-spin wheels, high-resolution encoders, and trackpads send many small events per flick. That is normal. The test lists them as separate steps instead of merging them, so you can see the size of each report.',
+  },
+  {
+    q: 'What counts as a wheel jump?',
+    a: 'The test compares each step with the median of your recent steps. A step larger than 1.8 times that median is flagged as a jump. A single jump can come from a fast flick. Repeated jumps at a slow scroll usually mean a worn encoder or dust inside the wheel.',
+  },
+  {
+    q: 'My wheel scrolls the wrong way. Is that a fault?',
+    a: 'Usually not. Windows and macOS both offer a setting to reverse the scroll direction, and many mice ship with the opposite default to what you expect. Change the direction in system settings or the vendor app. The test always reports the raw direction the browser receives.',
+  },
+  {
+    q: 'The test caught my wheel, but a page still jumps when I scroll.',
+    a: 'That points to software rather than the wheel. Smooth-scroll settings, browser extensions, or a worn wheel that sends two events for one notch can make pages skip. Repeat the test at a slow, steady pace to tell those apart.',
+  },
+  {
+    q: 'Does the test work on a laptop trackpad or touch screen?',
+    a: 'It reads trackpad scrolling, but trackpads send many small events with inertia instead of single notches, so the step size will look tiny and uneven. Use a mouse for a meaningful wheel check.',
+  },
+];
+---
+
+<Layout
+  title="Mouse Scroll Wheel Test – Check Jumps, Skips & Direction Free"
+  description="Free mouse scroll wheel test. Scroll in the pad to see direction, step size, skipped notches, and an animated wheel that follows every scroll event. Runs in your browser."
+  path={path}
+>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })}
+  />
+  <ToolHero
+    kicker="Free browser tool · No install"
+    title="Mouse Scroll Wheel Test"
+    description="Scroll up and down inside the pad and see every notch the way your browser receives it: direction, step size, and any jumps."
+  />
+
+  <div class="container-page -mt-2 pb-4 pt-6 sm:pt-8">
+    <ScrollWheelTool />
+  </div>
+
+  <div class="container-page">
+    <article class="prose-legal mx-auto mt-14 max-w-3xl sm:mt-16">
+      <h2 id="what-is">What a Scroll Wheel Test Checks</h2>
+      <p>
+        A scroll wheel is a small encoder that turns each notch into a pulse. Windows and browsers
+        turn those pulses into scroll events, and every event carries a direction and a step size.
+        When the wheel is healthy, each notch produces one event of steady size in the direction you
+        rolled.
+      </p>
+      <p>
+        When something wears out, three symptoms show up first: skipped notches, uneven steps, and
+        sudden jumps of several steps at once. The test records every event inside the pad so you can
+        see which of those is happening before a page does something strange.
+      </p>
+
+      <h2 id="how-it-works">How the Test Reads Your Wheel</h2>
+      <ul>
+        <li><strong>Direction.</strong> Each event is marked down or up, with arrows in the pad that light up as you scroll.</li>
+        <li><strong>Step size.</strong> The test logs the size of each event, in pixels where the browser reports it in pixels.</li>
+        <li><strong>Jumps.</strong> A step larger than 1.8 times your recent median step is flagged amber or red as a possible jump.</li>
+        <li><strong>Animated wheel.</strong> The wheel graphic turns with every event, so you get an instant visual check that the wheel and the browser agree.</li>
+      </ul>
+      <p>
+        The pad captures the wheel while your pointer is over it, so the page does not scroll away
+        from under you. Press <strong>Reset</strong> to clear the history and start a clean run.
+      </p>
+
+      <h2 id="how-to-test">How to Test Your Scroll Wheel</h2>
+      <ol>
+        <li>Move the pointer into the dark pad and leave it there.</li>
+        <li>Roll the wheel down five slow, steady notches, then up five notches.</li>
+        <li>Read the step size. On a standard mouse it should stay near the same number for every notch.</li>
+        <li>Flick the wheel once, then scroll slowly again. A jump from a fast flick is normal; repeated jumps at a slow pace are not.</li>
+        <li>Press <strong>Reset</strong> and repeat in both directions if a reading looks odd.</li>
+      </ol>
+
+      <h2 id="common-problems">Common Wheel Problems and What They Mean</h2>
+      <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full min-w-[34rem] border-collapse text-left text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-4 py-3 font-semibold">What you see in the test</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Likely cause</th>
+              <th scope="col" class="px-4 py-3 font-semibold">What to try</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">Some notches send nothing</th>
+              <td class="px-4 py-3 align-top text-slate-600">Dust or a worn encoder inside the wheel</td>
+              <td class="px-4 py-3 align-top text-slate-600">Blow the wheel slot with compressed air, then test again</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">One notch sends two events, same direction</th>
+              <td class="px-4 py-3 align-top text-slate-600">Encoder contact bounce</td>
+              <td class="px-4 py-3 align-top text-slate-600">Clean the encoder or replace it; check with a slow, single notch</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">One notch jumps several steps</th>
+              <td class="px-4 py-3 align-top text-slate-600">Debris on the encoder wheel, or a firmware scaling setting</td>
+              <td class="px-4 py-3 align-top text-slate-600">Check the vendor app's scroll step setting, then clean the wheel</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">Direction is reversed</th>
+              <td class="px-4 py-3 align-top text-slate-600">System or vendor setting</td>
+              <td class="px-4 py-3 align-top text-slate-600">Flip the scroll direction in system settings</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 align-top font-medium text-ink">Every step is a tiny odd number</th>
+              <td class="px-4 py-3 align-top text-slate-600">A free-spin wheel or trackpad is sending fine-grained events</td>
+              <td class="px-4 py-3 align-top text-slate-600">Nothing is wrong; these devices report in smaller units</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="fix-or-replace">Should You Fix or Replace the Wheel?</h2>
+      <p>
+        A mouse wheel is one of the few parts you can often repair. Dust and hair around the encoder
+        cause most missed notches, and a quick clean fixes many wheels. If cleaning does not help on
+        an older mouse, the encoder itself is cheap but needs soldering. On a sealed or glued shell,
+        replacing the mouse is usually the better call.
+      </p>
+      <p>
+        Before you replace anything, rule out software. Update or reinstall the vendor app, try the
+        mouse on another USB port, and repeat this test. If the reading is clean in the test but
+        pages still skip, the cause sits in browser settings or an extension. When the wheel is
+        sorted, check the buttons and double-click behaviour with the
+        <a href="/mouse-tester">mouse tester</a>.
+      </p>
+    </article>
+  </div>
+
+  <FaqSection faqs={faqs} />
+  <RelatedTools current={path} />
+</Layout>

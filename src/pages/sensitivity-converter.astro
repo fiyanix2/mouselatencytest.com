@@ -1,0 +1,143 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolHero from '../components/ToolHero.astro';
+import SensitivityConverterTool from '../components/tools/SensitivityConverterTool.astro';
+import FaqSection from '../components/FaqSection.astro';
+import RelatedTools from '../components/RelatedTools.astro';
+
+const path = '/sensitivity-converter';
+const faqs = [
+  {
+    q: 'How does the sensitivity converter work?',
+    a: 'Each game turns a fixed number of degrees for every mouse count at sensitivity 1. The converter multiplies your source sensitivity by the source game yaw, then divides by the target game yaw. The result gives the same cm per 360° turn in both games.',
+  },
+  {
+    q: 'Which games are supported?',
+    a: 'Valorant, CS2 and CS:GO, Apex Legends, Overwatch 2, Team Fortress 2, and Quake Champions. For these games the hipfire scale is stable and the yaw value is agreed across community converters.',
+  },
+  {
+    q: 'Why are Fortnite, Rainbow Six Siege, and Call of Duty missing?',
+    a: 'Those games apply extra multipliers or per-sight scaling on top of the base sensitivity. A single number cannot describe aim down sights in those titles without a longer table of sight multipliers, and a rough figure would be worse than none.',
+  },
+  {
+    q: 'Does my DPI matter for the sensitivity conversion?',
+    a: 'No. DPI cancels out when you match turn distance across games. It matters for cm per 360° and eDPI, so the converter asks for it to show those figures and nothing else.',
+  },
+  {
+    q: 'Should I match hipfire or aim-down-sights sensitivity?',
+    a: 'Match hipfire, which is what the converter uses. Most games keep the same underlying turn rate through the scope or apply their own zoom scaling, and those settings live in each game separately.',
+  },
+];
+---
+
+<Layout
+  title="Sensitivity Converter – Convert Mouse Sensitivity Between Games Free"
+  description="Free sensitivity converter for Valorant, CS2, Apex Legends, Overwatch 2, Team Fortress 2, and Quake Champions. Keep the same cm/360 turn distance when you switch games."
+  path={path}
+>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })}
+  />
+  <ToolHero
+    kicker="Free browser tool · No install"
+    title="Sensitivity Converter"
+    description="Carry your aim from one game to the next. Pick the two games, type your sensitivity, and keep the same turn distance."
+  />
+
+  <div class="container-page -mt-2 pb-4 pt-6 sm:pt-8">
+    <SensitivityConverterTool />
+  </div>
+
+  <div class="container-page">
+    <article class="prose-legal mx-auto mt-14 max-w-3xl sm:mt-16">
+      <h2 id="why">Why Sensitivity Numbers Do Not Travel Between Games</h2>
+      <p>
+        A sensitivity of 1.00 means different things in different games. Each engine multiplies the
+        raw mouse count by its own yaw value, which is the number of degrees the camera turns per
+        count at sensitivity 1. Source engine games such as CS2, Apex Legends, and Team Fortress 2
+        use 0.022 degrees per count. Valorant uses 0.07, and Overwatch 2 uses 0.0066.
+      </p>
+      <p>
+        Copying the number across would make Valorant more than three times faster than CS2 at the
+        same value. What does carry over is turn distance: the centimetres your hand moves for a
+        full 360° spin. The converter keeps that distance equal in both games.
+      </p>
+
+      <h2 id="math">The Conversion in One Line</h2>
+      <p class="not-prose my-6 rounded-xl border border-slate-200 bg-paper-2 px-5 py-4 text-center font-mono text-base font-semibold text-ink">
+        Target sensitivity = source sensitivity × source yaw ÷ target yaw
+      </p>
+      <p>
+        Take 0.35 in Valorant and move it to CS2. Multiply 0.35 by 0.07, then divide by 0.022. The
+        answer is about 1.114, so enter 1.114 in CS2, or 1.11 if the menu only shows two decimals.
+        Both settings turn about 18.4 cm at 800 DPI.
+      </p>
+
+      <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full min-w-[34rem] border-collapse text-left text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-4 py-3 font-semibold">Game</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Yaw (degrees per count)</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Same turn as Valorant 0.35</th>
+              <th scope="col" class="px-4 py-3 font-semibold">cm / 360° at 800 DPI</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">Valorant</th><td class="px-4 py-3 font-mono text-slate-600">0.07</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">0.35</td><td class="px-4 py-3 font-mono text-slate-600">18.37 cm</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">CS2 / CS:GO</th><td class="px-4 py-3 font-mono text-slate-600">0.022</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">1.114</td><td class="px-4 py-3 font-mono text-slate-600">18.37 cm</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">Apex Legends</th><td class="px-4 py-3 font-mono text-slate-600">0.022</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">1.114</td><td class="px-4 py-3 font-mono text-slate-600">18.37 cm</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">Team Fortress 2</th><td class="px-4 py-3 font-mono text-slate-600">0.022</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">1.114</td><td class="px-4 py-3 font-mono text-slate-600">18.37 cm</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">Quake Champions</th><td class="px-4 py-3 font-mono text-slate-600">0.022</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">1.114</td><td class="px-4 py-3 font-mono text-slate-600">18.37 cm</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">Overwatch 2</th><td class="px-4 py-3 font-mono text-slate-600">0.0066</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">3.712</td><td class="px-4 py-3 font-mono text-slate-600">18.37 cm</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="cm360">Turn Distance and the 20–60 cm Band</h2>
+      <p>
+        Turn distance is the clearest way to compare aim between players and games. A low cm/360
+        value such as 15 cm turns the camera with a flick of the wrist, which suits fast tracking.
+        A high value such as 50 cm asks for long arm sweeps and gives steadier small adjustments at
+        range.
+      </p>
+      <p>
+        Most competitive players sit between 20 and 60 cm per full turn. The scale beside the result
+        marks that band and places your setting on it. If you land far below or far above the band,
+        nothing is wrong. It simply tells you which style your setting leans toward, and it gives
+        you a target when you want to try something new.
+      </p>
+
+      <h2 id="rounding">Rounding and In-Game Steps</h2>
+      <p>
+        Enter the converted value as precisely as your game allows. If a menu only shows two
+        decimals, 1.11 in place of 1.114 is about 0.4% off, which is below what your hand can notice.
+        For menus that step in whole numbers, like a 1 to 100 scale, pick the nearest step and accept
+        the small change in turn distance.
+      </p>
+      <p>
+        After a game change, give the new setting a full session before you judge it. A sensitivity
+        that matches your old turn distance still can feel different for an hour while your hand
+        learns the new game's field of view and zoom levels.
+      </p>
+      <p>
+        Moving to a new mouse at the same time? Run it through the
+        <a href="/mouse-dpi-calculator">DPI calculator</a> first, then confirm the mouse reports the
+        DPI you expect with the <a href="/mouse-dpi-analyzer">DPI analyzer</a>.
+      </p>
+    </article>
+  </div>
+
+  <FaqSection faqs={faqs} />
+  <RelatedTools current={path} />
+</Layout>

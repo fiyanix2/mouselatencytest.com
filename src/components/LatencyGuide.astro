@@ -1,5 +1,8 @@
 ---
 import { faqs } from '../data/latency-faqs';
+import { tools } from '../data/tools';
+
+const related = tools.filter((tool) => tool.href !== '/');
 
 const refresh = [
   { hz: '60 Hz', interval: '16.7 ms', pct: 100, note: 'Standard office panel' },
@@ -116,32 +119,6 @@ const cameraRates = [
   { fps: '960 fps', step: '1.0 ms', precision: '±0.5 ms' },
 ];
 
-const related = [
-  {
-    name: 'Mouse Polling Rate Test',
-    text: 'Reads how many reports your mouse sends each second, from 125 Hz to 8000 Hz.',
-  },
-  {
-    name: 'Mouse Scroll Wheel Test',
-    text: 'Checks scroll direction, skipped steps, and inconsistent notches.',
-  },
-  {
-    name: 'Mouse DPI Analyzer',
-    text: 'Compares your set DPI with the distance the cursor actually travels.',
-  },
-  {
-    name: 'Mouse DPI Calculator',
-    text: 'Converts sensitivity between games so your aim keeps the same feel.',
-  },
-  {
-    name: 'Sensitivity Converter',
-    text: 'Moves a sensitivity setting from one game to another without changing your turn distance.',
-  },
-  {
-    name: 'Mouse Tester',
-    text: 'Tests every button, the wheel, and double-click faults in one place.',
-  },
-];
 ---
 
 <article class="mx-auto mt-14 max-w-3xl sm:mt-16">
@@ -725,10 +702,18 @@ const related = [
     <div class="not-prose my-6 grid gap-3 sm:grid-cols-2">
       {
         related.map((tool) => (
-          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 class="text-sm font-semibold text-ink">{tool.name}</h3>
-            <p class="mt-1 text-[0.8125rem] leading-relaxed text-slate-500">{tool.text}</p>
-          </div>
+          <a
+            href={tool.href}
+            class="group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/40"
+          >
+            <h3 class="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
+              {tool.name}
+              <svg viewBox="0 0 16 16" fill="none" class="h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-emerald-600" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </h3>
+            <p class="mt-1 text-[0.8125rem] leading-relaxed text-slate-500">{tool.short}</p>
+          </a>
         ))
       }
     </div>

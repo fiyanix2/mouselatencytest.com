@@ -1,0 +1,620 @@
+---
+// DPI analyzer. Uses Pointer Lock so movementX reports raw counts past the screen edge.
+// DPI = counts collected / physical distance in inches.
+---
+
+<section id="tool" class="scroll-mt-24" aria-labelledby="dpi-heading">
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-7">
+      <div class="flex items-center gap-2.5">
+        <span id="dpi-dot" class="inline-flex h-2 w-2 rounded-full bg-slate-400"></span>
+        <h2 id="dpi-heading" class="text-sm font-semibold text-ink">Live DPI analyzer</h2>
+        <span id="dpi-status" class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Ready</span>
+      </div>
+      <p class="text-xs text-slate-500">Runs 100% in your browser · nothing is uploaded</p>
+    </div>
+
+    <!-- Setup -->
+    <div class="flex flex-wrap items-end gap-x-8 gap-y-4 border-b border-slate-100 bg-paper-2 px-5 py-4 sm:px-7">
+      <div>
+        <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">Physical distance</p>
+        <div class="mt-1.5 flex items-center gap-2">
+          <input
+            id="dpi-distance"
+            type="number"
+            inputmode="decimal"
+            min="1"
+            max="100"
+            step="0.5"
+            value="10"
+            class="w-24 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm font-medium text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+            aria-label="Physical distance to move the mouse"
+          />
+          <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-sm" role="group" aria-label="Distance unit">
+            <button type="button" data-unit="cm" class="dpi-unit rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">cm</button>
+            <button type="button" data-unit="in" class="dpi-unit rounded-md px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink">inch</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="dpi-set" class="block text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">Your mouse's DPI setting</label>
+        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+          <input
+            id="dpi-set"
+            type="number"
+            inputmode="numeric"
+            min="100"
+            max="40000"
+            step="50"
+            value="800"
+            class="w-24 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm font-medium text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+          />
+          <div class="flex gap-1">
+            {
+              [400, 800, 1600, 3200].map((v) => (
+                <button
+                  type="button"
+                  data-preset={v}
+                  class="dpi-preset rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[0.6875rem] font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:text-emerald-700"
+                >
+                  {v}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+      <p class="max-w-xs text-[0.6875rem] leading-relaxed text-slate-500 sm:ml-auto sm:text-right">
+        Lay a ruler on your desk. You will move the mouse along it by this exact distance.
+      </p>
+    </div>
+
+    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
+      <!-- Pad -->
+      <div class="flex flex-col">
+        <div
+          id="dpi-pad"
+          class="relative isolate flex min-h-[320px] flex-1 cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-xl bg-slate-900 px-6 text-center outline-none ring-emerald-400/60 transition-[box-shadow] duration-200 focus-visible:ring-4 sm:min-h-[360px]"
+          style="background-image: radial-gradient(circle at 1px 1px, rgba(148,163,184,0.22) 1px, transparent 0); background-size: 22px 22px;"
+          tabindex="0"
+          role="button"
+          aria-label="DPI measuring pad. Click to lock the pointer, move the mouse, then press Escape to finish."
+        >
+          <!-- Idle -->
+          <div id="dpi-idle" class="relative z-10">
+            <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+              <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7 text-emerald-400" aria-hidden="true">
+                <rect x="2.5" y="7" width="19" height="10" rx="2" stroke="currentColor" stroke-width="1.6" />
+                <path d="M6 7v3.5M9.5 7v2.5M13 7v3.5M16.5 7v2.5M20 7v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </span>
+            <p id="dpi-idle-title" class="mt-4 text-lg font-semibold text-white">Click Start, then glide along your ruler</p>
+            <p id="dpi-idle-text" class="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-400">
+              The pointer locks inside this pad, so the test can follow a full 10 cm sweep past the edge
+              of your screen. Press <kbd class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-slate-200">Esc</kbd> when you reach the mark.
+            </p>
+          </div>
+
+          <!-- Measuring -->
+          <div id="dpi-live" class="relative z-10 hidden w-full max-w-sm">
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">Moving · pointer locked</p>
+            <p class="mt-2 font-mono text-4xl font-semibold leading-none tracking-tight text-white"><span id="dpi-live-counts">0</span></p>
+            <p class="mt-1.5 text-xs text-slate-400"><span id="dpi-live-word">counts</span> · about <span id="dpi-live-dpi" class="font-mono text-emerald-300">0</span> DPI</p>
+
+            <div class="mt-7">
+              <div class="relative h-11 rounded-lg border border-white/10 bg-white/[0.04]">
+                <div id="dpi-fill" class="absolute inset-y-0 left-0 w-0 rounded-l-lg bg-emerald-500/25"></div>
+                <div class="absolute inset-0 opacity-45" style="background-image: repeating-linear-gradient(90deg, rgba(148,163,184,0.8) 0 1px, transparent 1px 10%);"></div>
+                <div id="dpi-marker" class="absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 shadow-[0_0_16px_rgba(52,211,153,0.85)]" style="left:0%"></div>
+              </div>
+              <div class="mt-1.5 flex justify-between font-mono text-[0.6875rem] text-slate-500">
+                <span>0</span>
+                <span id="dpi-ruler-mid">5</span>
+                <span id="dpi-ruler-end">10 cm</span>
+              </div>
+            </div>
+            <p id="dpi-live-hint" class="mt-4 text-xs leading-relaxed text-slate-400">
+              Move steadily in one direction. Press Esc or click when the mouse reaches the end mark.
+            </p>
+          </div>
+
+          <div id="dpi-flash" class="pointer-events-none absolute inset-0 z-0 bg-emerald-400/30 opacity-0 transition-opacity duration-200"></div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="max-w-md text-xs leading-relaxed text-slate-500">
+            Set your OS pointer speed to the middle notch and turn off "Enhance pointer precision" for
+            the cleanest reading.
+          </p>
+          <div class="flex items-center gap-2">
+            <button
+              id="dpi-start"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-emerald-600 active:bg-emerald-800"
+            >
+              <svg viewBox="0 0 16 16" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4.5 2.6a.9.9 0 011.37-.77l7 4.9a.9.9 0 010 1.54l-7 4.9A.9.9 0 014.5 12.4V2.6z" /></svg>
+              <span id="dpi-start-label">Start measuring</span>
+            </button>
+            <button
+              id="dpi-reset"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+            >
+              <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M4 10a6 6 0 101.8-4.3M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="flex flex-col">
+        <div class="rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Measured DPI</p>
+            <span id="dpi-badge" class="invisible rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold">—</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="dpi-result" class="font-mono text-[2.75rem] font-semibold leading-none tracking-tight text-ink">—</span>
+            <span class="text-sm font-medium text-slate-500">DPI</span>
+          </div>
+          <p id="dpi-sub" class="mt-2 min-h-[2.5rem] text-xs leading-relaxed text-slate-500">
+            Finish a sweep to see how many counts your mouse reports per inch of travel.
+          </p>
+
+          <dl class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Counts</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="dpi-counts">0</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Distance</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="dpi-dist">10</span><span id="dpi-unit-label" class="ml-1 text-xs font-medium text-slate-500">cm</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Set DPI</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="dpi-set-out">800</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Difference</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="dpi-diff">—</span></dd>
+            </div>
+          </dl>
+
+          <div class="mt-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">Recent sweeps</h3>
+              <span class="text-[0.6875rem] text-slate-500">your last 6 tries</span>
+            </div>
+            <div id="dpi-attempts" class="mt-2 flex flex-wrap gap-1.5">
+              <span id="dpi-attempts-empty" class="text-xs text-slate-500">No sweeps yet.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <h3 class="text-xs font-semibold text-slate-600">Reading the result</h3>
+          <ul class="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-500">
+            <li><strong class="font-medium text-emerald-700">Matched</strong> — within 3% of your DPI setting.</li>
+            <li><strong class="font-medium text-amber-700">Close</strong> — within 3–8%. Repeat with a slower, straighter sweep.</li>
+            <li><strong class="font-medium text-red-700">Off</strong> — over 8% apart. Check pointer speed, acceleration, and the DPI in your mouse app.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-paper-2 px-5 py-3.5 text-[0.6875rem] sm:px-7">
+      <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Matched within 3%</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-amber-700"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Close 3–8%</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-red-700"><span class="h-2 w-2 rounded-full bg-red-600"></span>Off over 8%</span>
+      <span class="ml-auto text-slate-500">DPI = counts ÷ distance in inches</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  const pad = document.getElementById('dpi-pad');
+  const idle = document.getElementById('dpi-idle');
+  const idleTitle = document.getElementById('dpi-idle-title');
+  const idleText = document.getElementById('dpi-idle-text');
+  const live = document.getElementById('dpi-live');
+  const liveCounts = document.getElementById('dpi-live-counts');
+  const liveWord = document.getElementById('dpi-live-word');
+  const liveDpi = document.getElementById('dpi-live-dpi');
+  const liveHint = document.getElementById('dpi-live-hint');
+  const fill = document.getElementById('dpi-fill');
+  const marker = document.getElementById('dpi-marker');
+  const rulerMid = document.getElementById('dpi-ruler-mid');
+  const rulerEnd = document.getElementById('dpi-ruler-end');
+  const flash = document.getElementById('dpi-flash');
+  const dot = document.getElementById('dpi-dot');
+  const statusPill = document.getElementById('dpi-status');
+  const distanceInput = document.getElementById('dpi-distance');
+  const setInput = document.getElementById('dpi-set');
+  const startBtn = document.getElementById('dpi-start');
+  const startLabel = document.getElementById('dpi-start-label');
+  const resetBtn = document.getElementById('dpi-reset');
+  const resultEl = document.getElementById('dpi-result');
+  const subEl = document.getElementById('dpi-sub');
+  const countsEl = document.getElementById('dpi-counts');
+  const distEl = document.getElementById('dpi-dist');
+  const unitLabel = document.getElementById('dpi-unit-label');
+  const setOut = document.getElementById('dpi-set-out');
+  const diffEl = document.getElementById('dpi-diff');
+  const badge = document.getElementById('dpi-badge');
+  const attemptsEl = document.getElementById('dpi-attempts');
+  const unitBtns = [...document.querySelectorAll('.dpi-unit')];
+  const presetBtns = [...document.querySelectorAll('.dpi-preset')];
+
+  let unit = 'cm';
+  let measuring = false;
+  let locked = false;
+  let counts = 0;
+  let lastCounts = 0;
+  let hasResult = false;
+  let rafPending = false;
+  /** @type {{ dpi: number, label: string }[]} */
+  let attempts = [];
+  let lockSupported = typeof pad.requestPointerLock === 'function';
+
+  function readDistance() {
+    let value = parseFloat(distanceInput.value);
+    if (!Number.isFinite(value) || value <= 0) return 0;
+    const max = unit === 'cm' ? 100 : 40;
+    const min = unit === 'cm' ? 1 : 0.5;
+    value = Math.min(max, Math.max(min, value));
+    return value;
+  }
+
+  function readSetDpi() {
+    const value = parseFloat(setInput.value);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  const inches = () => {
+    const d = readDistance();
+    return unit === 'cm' ? d / 2.54 : d;
+  };
+
+  const distanceLabel = () => {
+    const d = readDistance();
+    const rounded = Math.round(d * 100) / 100;
+    return `${rounded} ${unit === 'cm' ? 'cm' : 'in'}`;
+  };
+
+  function setStatus(text, tone) {
+    statusPill.textContent = text;
+    const tones = {
+      idle: 'bg-slate-100 text-slate-500',
+      live: 'bg-emerald-50 text-emerald-700',
+      done: 'bg-emerald-50 text-emerald-700',
+      warn: 'bg-amber-50 text-amber-700',
+    };
+    statusPill.className =
+      'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide ' +
+      (tones[tone] || tones.idle);
+    dot.className =
+      'inline-flex h-2 w-2 rounded-full ' +
+      (tone === 'live' ? 'animate-pulse bg-emerald-500' : tone === 'warn' ? 'bg-amber-500' : tone === 'done' ? 'bg-emerald-500' : 'bg-slate-400');
+  }
+
+  function paintUnits() {
+    unitBtns.forEach((btn) => {
+      const on = btn.dataset.unit === unit;
+      btn.className =
+        'dpi-unit rounded-md px-3 py-1 text-xs font-semibold ' +
+        (on ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:text-ink');
+    });
+  }
+
+  function syncSetup() {
+    const d = readDistance();
+    const setDpi = readSetDpi();
+    const distLabel = distanceLabel();
+    distEl.textContent = String(Math.round(d * 100) / 100);
+    unitLabel.textContent = unit === 'cm' ? 'cm' : 'in';
+    setOut.textContent = setDpi ? String(Math.round(setDpi)) : '—';
+    rulerEnd.textContent = distLabel;
+    rulerMid.textContent = String(Math.round(d * 5) / 10);
+    const showGuide = idleTitle.textContent === 'Click Start, then glide along your ruler';
+    if (showGuide) {
+      const guide = `The pointer locks inside this pad, so the test can follow a full ${distLabel} sweep past the edge of your screen. Press Esc when you reach the mark.`;
+      idleText.innerHTML = guide.replace('Esc', '<kbd class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-slate-200">Esc</kbd>');
+    }
+    if (hasResult) {
+      renderResult();
+      if (idleTitle.textContent === 'Nice sweep' && lastCounts > 0 && inches() > 0) {
+        const dpi = Math.round(lastCounts / inches()).toLocaleString('en-US');
+        idleText.innerHTML =
+          `Read <strong class="font-medium text-slate-200">${dpi} DPI</strong> on the right. ` +
+          'Press Start measuring to take another sweep, or change the distance first.';
+      }
+    } else if (measuring) renderLive();
+  }
+
+  function progressRatio() {
+    const setDpi = readSetDpi() || 800;
+    const target = setDpi * inches();
+    if (!target) return 0;
+    return counts / target;
+  }
+
+  function renderLive() {
+    rafPending = false;
+    const ratio = progressRatio();
+    const pct = Math.max(0, Math.min(1, ratio)) * 100;
+    fill.style.width = pct + '%';
+    marker.style.left = pct + '%';
+    liveCounts.textContent = Math.round(counts).toLocaleString('en-US');
+    liveDpi.textContent = inches() > 0 ? Math.round(counts / inches()).toLocaleString('en-US') : '0';
+    if (ratio >= 1) {
+      marker.className =
+        'absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-300 shadow-[0_0_20px_rgba(110,231,183,1)]';
+      liveHint.textContent = 'End mark reached. Press Esc (or click) to read your DPI.';
+      fill.className = 'absolute inset-y-0 left-0 w-full rounded-lg bg-emerald-500/30';
+    } else {
+      marker.className =
+        'absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 shadow-[0_0_16px_rgba(52,211,153,0.85)]';
+      liveHint.textContent =
+        ratio > 0.45
+          ? 'Keep a steady pace and watch the marker reach the end.'
+          : 'Move steadily in one direction. Press Esc or click when the mouse reaches the end mark.';
+      fill.className = 'absolute inset-y-0 left-0 rounded-l-lg bg-emerald-500/25';
+    }
+  }
+
+  function scheduleLive() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(renderLive);
+  }
+
+  function paintBadge(dpi) {
+    const setDpi = readSetDpi();
+    if (!setDpi) {
+      badge.classList.add('invisible');
+      return;
+    }
+    const diff = ((dpi - setDpi) / setDpi) * 100;
+    const abs = Math.abs(diff);
+    const tone =
+      abs <= 3
+        ? { label: 'Matched', cls: 'bg-emerald-50 text-emerald-700' }
+        : abs <= 8
+          ? { label: 'Close', cls: 'bg-amber-50 text-amber-700' }
+          : { label: 'Off', cls: 'bg-red-50 text-red-700' };
+    badge.textContent = tone.label;
+    badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold ' + tone.cls;
+  }
+
+  function renderResult() {
+    const countValue = lastCounts;
+    const inc = inches();
+    const dpi = countValue > 0 && inc > 0 ? countValue / inc : 0;
+    countsEl.textContent = Math.round(countValue).toLocaleString('en-US');
+    if (!dpi) {
+      resultEl.textContent = '—';
+      diffEl.textContent = '—';
+      subEl.textContent = 'Finish a sweep to see how many counts your mouse reports per inch of travel.';
+      badge.classList.add('invisible');
+      return;
+    }
+    resultEl.textContent = String(Math.round(dpi));
+    const setDpi = readSetDpi();
+    if (setDpi) {
+      const diff = ((dpi - setDpi) / setDpi) * 100;
+      diffEl.textContent = (diff > 0 ? '+' : '') + diff.toFixed(1) + '%';
+      paintBadge(dpi);
+      const abs = Math.abs(diff);
+      subEl.textContent =
+        `${Math.round(dpi).toLocaleString('en-US')} counts per inch over a ${distanceLabel()} sweep. ` +
+        (abs <= 3
+          ? `That matches your ${Math.round(setDpi)} DPI setting. Your mouse is reporting what it promises.`
+          : abs <= 8
+            ? `That sits ${abs.toFixed(1)}% from your ${Math.round(setDpi)} DPI setting. Repeat with a slower, straighter sweep.`
+            : `That sits ${abs.toFixed(1)}% from your ${Math.round(setDpi)} DPI setting. Check OS pointer speed, acceleration, and the DPI in your mouse app.`);
+    } else {
+      diffEl.textContent = '—';
+      badge.classList.add('invisible');
+      subEl.textContent = `Measured from ${Math.round(countValue).toLocaleString('en-US')} counts over ${distanceLabel()}. Enter your DPI setting to compare.`;
+    }
+  }
+
+  function renderAttempts() {
+    attemptsEl.innerHTML = '';
+    if (!attempts.length) {
+      const empty = document.createElement('span');
+      empty.id = 'dpi-attempts-empty';
+      empty.className = 'text-xs text-slate-500';
+      empty.textContent = 'No sweeps yet.';
+      attemptsEl.appendChild(empty);
+      return;
+    }
+    attempts.slice(-6).forEach((a, i) => {
+      const chip = document.createElement('span');
+      chip.className =
+        'inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[0.6875rem] font-medium text-slate-600';
+      chip.textContent = Math.round(a.dpi).toLocaleString('en-US') + ' DPI';
+      chip.title = `${a.label} sweep`;
+      if (i === attempts.length - 1) chip.className = chip.className.replace('border-slate-200', 'border-emerald-300 bg-emerald-50 text-emerald-800');
+      attemptsEl.appendChild(chip);
+    });
+  }
+
+  function enterMeasuring() {
+    measuring = true;
+    counts = 0;
+    hasResult = false;
+    idle.classList.add('hidden');
+    live.classList.remove('hidden');
+    startLabel.textContent = 'Measuring…';
+    startBtn.disabled = true;
+    startBtn.className =
+      'inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 shadow-sm';
+    setStatus('Measuring', 'live');
+    renderLive();
+  }
+
+  function leaveMeasuring() {
+    measuring = false;
+    locked = false;
+    live.classList.add('hidden');
+    idle.classList.remove('hidden');
+    startLabel.textContent = 'Start measuring';
+    startBtn.disabled = false;
+    startBtn.className =
+      'inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-emerald-600 active:bg-emerald-800';
+  }
+
+  function finishMeasurement() {
+    const collected = counts;
+    leaveMeasuring();
+    if (collected < 20) {
+      setStatus('Ready', 'idle');
+      idleTitle.textContent = 'Too short to read';
+      idleText.innerHTML =
+        'The pointer was released before the mouse moved. Click <strong class="font-medium text-slate-200">Start measuring</strong>, then glide along the ruler.';
+      return;
+    }
+    lastCounts = collected;
+    hasResult = true;
+    const dpi = collected / Math.max(inches(), 0.0001);
+    attempts.push({ dpi, label: distanceLabel() });
+    renderAttempts();
+    renderResult();
+    setStatus('Done', 'done');
+    idleTitle.textContent = 'Nice sweep';
+    idleText.innerHTML =
+      `Read <strong class="font-medium text-slate-200">${Math.round(dpi).toLocaleString('en-US')} DPI</strong> on the right. ` +
+      'Press Start measuring to take another sweep, or change the distance first.';
+    flash.style.opacity = '1';
+    setTimeout(() => (flash.style.opacity = '0'), 180);
+  }
+
+  function lockFailed() {
+    if (locked) return;
+    leaveMeasuring();
+    hasResult = false;
+    setStatus('Ready', 'idle');
+    idleTitle.textContent = 'Pointer lock did not start';
+    idleText.innerHTML = lockSupported
+      ? 'Your browser blocked the lock this time. Click the pad or the Start button again. If it keeps failing, open this page in its own tab rather than inside an embedded frame.'
+      : 'This browser does not support pointer lock, so the test cannot follow a sweep past the screen edge. Try a current version of Chrome, Edge, Firefox, or Safari on desktop.';
+    startLabel.textContent = 'Try again';
+  }
+
+  function startMeasurement() {
+    if (measuring) return;
+    if (!readDistance()) {
+      setStatus('Check distance', 'warn');
+      distanceInput.focus();
+      return;
+    }
+    if (!lockSupported) {
+      lockFailed();
+      return;
+    }
+    enterMeasuring();
+    try {
+      const result = pad.requestPointerLock();
+      if (result && typeof result.catch === 'function') result.catch(() => lockFailed());
+    } catch {
+      lockFailed();
+    }
+  }
+
+  function finishOrExit() {
+    if (document.pointerLockElement === pad) document.exitPointerLock();
+  }
+
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === pad) {
+      locked = true;
+      return;
+    }
+    if (measuring) finishMeasurement();
+  });
+
+  document.addEventListener('pointerlockerror', lockFailed);
+
+  document.addEventListener('pointermove', (event) => {
+    if (!measuring || document.pointerLockElement !== pad) return;
+    const dx = Math.abs(event.movementX || 0);
+    if (!dx) return;
+    counts += dx;
+    scheduleLive();
+  });
+
+  pad.addEventListener('mousedown', (event) => {
+    event.preventDefault();
+    if (document.pointerLockElement === pad) {
+      finishOrExit();
+      return;
+    }
+    if (!measuring) startMeasurement();
+  });
+
+  pad.addEventListener('touchstart', (event) => {
+    if (measuring) event.preventDefault();
+  }, { passive: true });
+
+  startBtn.addEventListener('click', startMeasurement);
+
+  resetBtn.addEventListener('click', () => {
+    if (document.pointerLockElement === pad) document.exitPointerLock();
+    leaveMeasuring();
+    counts = 0;
+    lastCounts = 0;
+    hasResult = false;
+    attempts = [];
+    renderAttempts();
+    distEl.textContent = String(Math.round(readDistance() * 100) / 100);
+    resultEl.textContent = '—';
+    countsEl.textContent = '0';
+    diffEl.textContent = '—';
+    badge.classList.add('invisible');
+    subEl.textContent = 'Finish a sweep to see how many counts your mouse reports per inch of travel.';
+    idleTitle.textContent = 'Click Start, then glide along your ruler';
+    setStatus('Ready', 'idle');
+    syncSetup();
+  });
+
+  distanceInput.addEventListener('input', syncSetup);
+  setInput.addEventListener('input', syncSetup);
+
+  unitBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.unit;
+      if (next === unit) return;
+      const current = parseFloat(distanceInput.value);
+      const inchesNow = unit === 'cm' ? current / 2.54 : current;
+      unit = next;
+      if (Number.isFinite(inchesNow) && inchesNow > 0) {
+        // Keep two decimals for inches and one for centimetres so a unit flip barely moves the distance.
+        const converted = unit === 'cm' ? Math.round(inchesNow * 2.54 * 10) / 10 : Math.round(inchesNow * 100) / 100;
+        distanceInput.value = String(converted);
+        distanceInput.min = unit === 'cm' ? '1' : '0.5';
+        distanceInput.max = unit === 'cm' ? '100' : '40';
+      }
+      paintUnits();
+      syncSetup();
+      if (attempts.length) renderAttempts();
+    });
+  });
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setInput.value = btn.dataset.preset;
+      presetBtns.forEach((b) =>
+        b.classList.toggle('!border-emerald-500', b.dataset.preset === btn.dataset.preset),
+      );
+      syncSetup();
+    });
+  });
+
+  paintUnits();
+  syncSetup();
+</script>

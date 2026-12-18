@@ -1,0 +1,136 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolHero from '../components/ToolHero.astro';
+import DPICalculatorTool from '../components/tools/DPICalculatorTool.astro';
+import FaqSection from '../components/FaqSection.astro';
+import RelatedTools from '../components/RelatedTools.astro';
+
+const path = '/mouse-dpi-calculator';
+const faqs = [
+  {
+    q: 'How do I convert my sensitivity when I change DPI?',
+    a: 'Multiply your old sensitivity by your old DPI, then divide by your new DPI. Going from 800 DPI at 1.00 sensitivity to 1600 DPI gives 1.00 × 800 ÷ 1600 = 0.50. Double the DPI, halve the sensitivity.',
+  },
+  {
+    q: 'Why does eDPI stay the same?',
+    a: 'eDPI is DPI multiplied by in-game sensitivity. The conversion keeps that product constant on purpose, because eDPI tracks how far the cursor moves for a given hand movement. Same eDPI, same feel.',
+  },
+  {
+    q: 'Should I round the new sensitivity?',
+    a: 'Use the full value when the game allows it, such as 0.50 or 0.75. If the game only steps in whole numbers, like some console menus, pick the closest step and accept a small change in turn distance.',
+  },
+  {
+    q: 'Does DPI change my latency?',
+    a: 'Not in any meaningful way. A higher DPI gives finer counts per inch, and the report rate stays the same. Latency comes from the polling interval, the switch, and the connection. The mouse latency test shows where your setup lands.',
+  },
+  {
+    q: 'Does this work for every game?',
+    a: 'The DPI conversion works for any game that uses a plain sensitivity number. The cm/360 figure needs a game-specific yaw value, which this calculator has for Valorant, CS2, Apex Legends, Overwatch 2, Team Fortress 2, and Quake Champions. Pick Not game-specific for everything else.',
+  },
+];
+---
+
+<Layout
+  title="Mouse DPI Calculator – Convert Sensitivity When You Change DPI Free"
+  description="Free mouse DPI calculator. Enter your old DPI, old sensitivity, and new DPI to get the exact new sensitivity that keeps the same aim feel and cm/360 turn distance."
+  path={path}
+>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })}
+  />
+  <ToolHero
+    kicker="Free browser tool · No install"
+    title="Mouse DPI Calculator"
+    description="Changed your mouse DPI? Enter your old sensitivity and the new DPI, and get the exact in-game value that keeps the same aim."
+  />
+
+  <div class="container-page -mt-2 pb-4 pt-6 sm:pt-8">
+    <DPICalculatorTool />
+  </div>
+
+  <div class="container-page">
+    <article class="prose-legal mx-auto mt-14 max-w-3xl sm:mt-16">
+      <h2 id="formula">The DPI Conversion Formula</h2>
+      <p>
+        When you change DPI, the cursor moves more or fewer pixels for every inch your hand travels.
+        To keep the same feel, the in-game sensitivity has to move in the opposite direction by the
+        same ratio.
+      </p>
+      <p class="not-prose my-6 rounded-xl border border-slate-200 bg-paper-2 px-5 py-4 text-center font-mono text-base font-semibold text-ink">
+        New sensitivity = old sensitivity × old DPI ÷ new DPI
+      </p>
+      <p>
+        The result is simple to check. Multiply DPI by sensitivity before and after the change. If
+        both answers match, your aim is unchanged. That product is what players call eDPI.
+      </p>
+
+      <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full min-w-[32rem] border-collapse text-left text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-4 py-3 font-semibold">Old DPI and sensitivity</th>
+              <th scope="col" class="px-4 py-3 font-semibold">New DPI</th>
+              <th scope="col" class="px-4 py-3 font-semibold">New sensitivity</th>
+              <th scope="col" class="px-4 py-3 font-semibold">eDPI</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr><td class="px-4 py-3 text-slate-600">800 DPI at 1.00</td><td class="px-4 py-3 font-mono text-slate-600">1600</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">0.50</td><td class="px-4 py-3 font-mono text-slate-600">800</td></tr>
+            <tr><td class="px-4 py-3 text-slate-600">800 DPI at 1.00</td><td class="px-4 py-3 font-mono text-slate-600">400</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">2.00</td><td class="px-4 py-3 font-mono text-slate-600">800</td></tr>
+            <tr><td class="px-4 py-3 text-slate-600">800 DPI at 2.00</td><td class="px-4 py-3 font-mono text-slate-600">3200</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">0.50</td><td class="px-4 py-3 font-mono text-slate-600">1600</td></tr>
+            <tr><td class="px-4 py-3 text-slate-600">1600 DPI at 0.40</td><td class="px-4 py-3 font-mono text-slate-600">800</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">0.80</td><td class="px-4 py-3 font-mono text-slate-600">640</td></tr>
+            <tr><td class="px-4 py-3 text-slate-600">400 DPI at 1.50</td><td class="px-4 py-3 font-mono text-slate-600">1600</td><td class="px-4 py-3 font-mono font-semibold text-emerald-700">0.375</td><td class="px-4 py-3 font-mono text-slate-600">600</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="cm360">Adding Turn Distance in Centimetres</h2>
+      <p>
+        eDPI is handy inside one game, but it does not translate between games because each game
+        turns a different number of degrees per count. Turn distance, written as cm per 360°, does.
+        It measures how far your hand travels for one full turn in the game.
+      </p>
+      <p class="not-prose my-6 rounded-xl border border-slate-200 bg-paper-2 px-5 py-4 text-center font-mono text-base font-semibold text-ink">
+        cm / 360° = 360 ÷ (DPI × sensitivity × yaw)
+      </p>
+      <p>
+        Yaw is the degrees turned per count at sensitivity 1. Choose a game in the calculator and
+        the <strong>cm / 360°</strong> tile fills in. You can watch the turn distance bar above it
+        stay level as you drag a DPI value up or down, which is the visual proof that the new
+        sensitivity keeps the same feel.
+      </p>
+
+      <h2 id="when-to-change">When Changing DPI Helps</h2>
+      <p>
+        A higher DPI gives the game finer information per inch for smoothing and in-game sensitivity
+        steps to work with. That helps when your game menu moves in coarse steps: at 800 DPI, one
+        step of 0.01 sensitivity can be a big jump, while at 1600 DPI the same step is half as wide.
+      </p>
+      <p>
+        Many players stay at 800 DPI because it is comfortable on the desktop and plenty of games
+        handle it well. Going to 1600 or 3200 DPI mainly helps when a game's sensitivity slider is
+        too coarse, or when your desktop feels slow with a low DPI and the vendor app offers no
+        separate desktop profile. Whatever you pick, keep eDPI the same and the change will feel
+        familiar.
+      </p>
+      <p>
+        Not sure your mouse reports the DPI it claims? Run it through the
+        <a href="/mouse-dpi-analyzer">mouse DPI analyzer</a>. To move one sensitivity into a new
+        game, use the <a href="/sensitivity-converter">sensitivity converter</a>.
+      </p>
+    </article>
+  </div>
+
+  <FaqSection faqs={faqs} />
+  <RelatedTools current={path} />
+</Layout>

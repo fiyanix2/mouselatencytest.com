@@ -1,0 +1,151 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolHero from '../components/ToolHero.astro';
+import PollingRateTool from '../components/tools/PollingRateTool.astro';
+import FaqSection from '../components/FaqSection.astro';
+import RelatedTools from '../components/RelatedTools.astro';
+
+const path = '/mouse-polling-rate-test';
+const faqs = [
+  {
+    q: 'What is a mouse polling rate?',
+    a: 'Polling rate is how many times per second your mouse reports its position to the computer, measured in hertz. At 125 Hz a report goes out every 8 ms. At 1000 Hz one goes out every millisecond, and at 8000 Hz every 0.125 ms.',
+  },
+  {
+    q: 'Why does the test show a lower rate than my mouse spec?',
+    a: 'Browsers merge some pointer events before a page sees them, so very high report rates can arrive grouped and read lower than the hardware rate. A 125 Hz setting on a busy USB port can read noisy too. The nearest standard rate line still shows which tier the mouse is actually running at.',
+  },
+  {
+    q: 'Does a higher polling rate reduce latency?',
+    a: 'A little. A click or movement waits for the next report, so the worst case is one interval: 8 ms at 125 Hz and 1 ms at 1000 Hz. The return shrinks quickly above 1000 Hz while processor cost grows.',
+  },
+  {
+    q: 'Why is my polling rate reading unstable?',
+    a: 'Short samples pick up browser scheduling noise. Keep moving in steady circles for two seconds so the test collects enough intervals, close heavy background tabs, and avoid moving the mouse while the processor is loaded.',
+  },
+  {
+    q: 'Does polling rate work on a laptop trackpad or touch screen?',
+    a: 'Not in the same way. A trackpad has no fixed report schedule, so the reading is not meaningful. Use a physical mouse on a desktop or laptop for the test.',
+  },
+];
+---
+
+<Layout
+  title="Mouse Polling Rate Test – Check Your Mouse Hz Online Free"
+  description="Free mouse polling rate test. Measure how many reports your mouse sends per second, from 125 Hz to 8000 Hz, with live intervals and stability right in your browser."
+  path={path}
+>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })}
+  />
+  <ToolHero
+    kicker="Free browser tool · No install"
+    title="Mouse Polling Rate Test"
+    description="Move your mouse in circles and see how many reports it sends each second, with live intervals and stability."
+  />
+
+  <div class="container-page -mt-2 pb-4 pt-6 sm:pt-8">
+    <PollingRateTool />
+  </div>
+
+  <div class="container-page">
+    <article class="prose-legal mx-auto mt-14 max-w-3xl sm:mt-16">
+      <h2 id="what-is">What Is a Mouse Polling Rate?</h2>
+      <p>
+        A mouse does not stream your hand's position continuously. It takes a snapshot, sends it as
+        a report, then waits for the next slot. Polling rate is the number of slots per second, in
+        hertz. The gap between slots is the report interval, and every click or movement can wait up
+        to one interval before it leaves the mouse.
+      </p>
+      <p>
+        The table below converts the common settings into real time. The interval is what matters
+        for latency. The hertz number is just a convenient label.
+      </p>
+
+      <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full min-w-[30rem] border-collapse text-left text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-4 py-3 font-semibold">Polling rate</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Report interval</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Typical use</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">125 Hz</th><td class="px-4 py-3 font-mono text-amber-700">8 ms</td><td class="px-4 py-3 text-slate-600">Office and budget mice</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">250 Hz</th><td class="px-4 py-3 font-mono text-slate-700">4 ms</td><td class="px-4 py-3 text-slate-600">Older gaming mice</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">500 Hz</th><td class="px-4 py-3 font-mono text-slate-700">2 ms</td><td class="px-4 py-3 text-slate-600">A safe middle setting</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">1000 Hz</th><td class="px-4 py-3 font-mono text-emerald-700">1 ms</td><td class="px-4 py-3 text-slate-600">The gaming standard</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">2000–4000 Hz</th><td class="px-4 py-3 font-mono text-emerald-700">0.5–0.25 ms</td><td class="px-4 py-3 text-slate-600">High-end gaming mice</td></tr>
+            <tr><th scope="row" class="px-4 py-3 font-medium text-ink">8000 Hz</th><td class="px-4 py-3 font-mono text-emerald-700">0.125 ms</td><td class="px-4 py-3 text-slate-600">Flagship wired and 2.4 GHz mice</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="how-it-works">How the Test Reads Your Rate</h2>
+      <p>
+        The test listens to pointer movement events and reads their timestamps. Where the browser
+        exposes coalesced events, it compares each one, since those carry the individual reports
+        that arrived since the last frame. The time between neighbouring reports becomes one sample.
+      </p>
+      <p>
+        With enough samples, the median interval is converted to hertz, and that figure snaps to the
+        nearest standard rate. Stability is the share of intervals that sit within 25% of the
+        median. A steady 1000 Hz mouse lands near 99%. Noisy USB, background load, or a wireless
+        link fighting interference pulls it down.
+      </p>
+
+      <h2 id="how-to-test">How to Test</h2>
+      <ol>
+        <li>Close heavy tabs and games so the processor can deliver input on time.</li>
+        <li>Move the cursor across the pad in a large circle or figure eight for two seconds.</li>
+        <li>Keep the speed steady. Stop, and read the estimated rate, median interval, and stability.</li>
+        <li>Press <strong>Reset</strong>, change one setting in your mouse software, and repeat.</li>
+      </ol>
+      <p>
+        You do not need to click Start. Sampling begins as soon as the cursor moves inside the pad.
+        The chart shows the last 48 intervals, green for steady and amber for outliers.
+      </p>
+
+      <h2 id="lower-reading">Why the Reading Can Be Lower Than the Box</h2>
+      <p>
+        Browsers do not promise one event per raw report. To keep pages smooth, they may merge
+        rapid pointer moves into one batch per display frame. A 4000 Hz mouse can therefore read
+        well below 4000 Hz in a browser even while running correctly in games. A 1000 Hz mouse
+        usually reads close to 1000 Hz.
+      </p>
+      <p>
+        Other causes are real. A mouse set to 125 Hz in its software reports at 125 Hz everywhere.
+        A receiver in a USB hub, a nearly empty battery, or a power-saving port can stretch
+        intervals and lower stability. Check the vendor app, such as Logitech G HUB, Razer Synapse,
+        SteelSeries Engine, or Corsair iCUE, before blaming the mouse.
+      </p>
+
+      <h2 id="is-it-worth-it">Is a Higher Polling Rate Worth It?</h2>
+      <p>
+        Going from 125 Hz to 1000 Hz cuts the worst-case report wait from 8 ms to 1 ms, which is a
+        real gain. Moving from 1000 Hz to 4000 Hz saves at most three quarters of a millisecond,
+        and to 8000 Hz saves under a millisecond. Those figures sit beside a screen wait of 4 to
+        17 ms, so the display and the connection matter more.
+      </p>
+      <p>
+        Pick the highest rate your computer handles without adding lag or high processor use. Use
+        the <a href="/">mouse latency test</a> to see whether the change shows up in click response,
+        and the <a href="/mouse-dpi-analyzer">DPI analyzer</a> to check your sensor accuracy next.
+      </p>
+    </article>
+  </div>
+
+  <FaqSection faqs={faqs} />
+  <RelatedTools current={path} />
+</Layout>

@@ -1,0 +1,34 @@
+---
+export interface FaqItem {
+  q: string;
+  a: string;
+}
+
+interface Props {
+  faqs: FaqItem[];
+  title?: string;
+  id?: string;
+}
+const { faqs, title = 'Frequently Asked Questions', id = 'faq' } = Astro.props;
+---
+
+<section id={id} class="container-page">
+  <div class="prose-legal mx-auto mt-14 max-w-3xl sm:mt-16">
+    <h2 class="mt-0">{title}</h2>
+    <div class="not-prose divide-y divide-slate-200 border-y border-slate-200">
+      {
+        faqs.map((item) => (
+          <details class="group py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.9375rem] font-semibold text-ink marker:hidden">
+              <h3 class="text-[0.9375rem] font-semibold">{item.q}</h3>
+              <svg viewBox="0 0 16 16" fill="none" class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-45" aria-hidden="true">
+                <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="mt-2.5 pr-8 text-sm leading-relaxed text-slate-600">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

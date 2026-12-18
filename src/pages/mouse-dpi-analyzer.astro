@@ -1,0 +1,150 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolHero from '../components/ToolHero.astro';
+import DPIAnalyzerTool from '../components/tools/DPIAnalyzerTool.astro';
+import FaqSection from '../components/FaqSection.astro';
+import RelatedTools from '../components/RelatedTools.astro';
+
+const path = '/mouse-dpi-analyzer';
+const faqs = [
+  {
+    q: 'How does a browser measure my mouse DPI?',
+    a: 'The tester locks the pointer to the pad and adds up the movement counts your mouse reports while you glide it along a ruler. It divides that count by the distance in inches. DPI is dots, or counts, per inch.',
+  },
+  {
+    q: 'Why does the result differ from my DPI setting by a few percent?',
+    a: 'Hand movement is the usual reason. A sweep that is 2 mm short or long on a 10 cm ruler shifts the result by about 2%. Pointer acceleration and a non-middle pointer speed also stretch or shrink the counts. Repeat a few times and trust the steady readings.',
+  },
+  {
+    q: 'Should I turn off Enhance pointer precision?',
+    a: 'Yes, for this test. Windows pointer acceleration speeds up fast moves, which makes DPI read high. Turn it off in Mouse settings, set pointer speed to the middle notch, and repeat the sweep.',
+  },
+  {
+    q: 'Does the analyzer work on a laptop trackpad or touch screen?',
+    a: 'No. A trackpad reports finger travel and applies its own acceleration, so the number has no link to hardware DPI. Use a physical mouse on a desktop or laptop.',
+  },
+  {
+    q: 'What is the difference between DPI and eDPI?',
+    a: 'DPI is how many counts your mouse reports per inch of travel. eDPI multiplies DPI by your in-game sensitivity and lets you compare overall speed between players or settings. The DPI calculator on this site converts sensitivity when you change DPI.',
+  },
+];
+---
+
+<Layout
+  title="Mouse DPI Analyzer – Measure Your Real Mouse DPI Online Free"
+  description="Free mouse DPI analyzer. Move your mouse along a ruler for 10 cm and see how many counts it reports per inch, compared with your DPI setting. Runs in your browser."
+  path={path}
+>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    })}
+  />
+  <ToolHero
+    kicker="Free browser tool · No install"
+    title="Mouse DPI Analyzer"
+    description="Lay a ruler on your desk, move the mouse along it, and see the DPI your mouse actually reports. No software, no account."
+  />
+
+  <div class="container-page -mt-2 pb-4 pt-6 sm:pt-8">
+    <DPIAnalyzerTool />
+  </div>
+
+  <div class="container-page">
+    <article class="prose-legal mx-auto mt-14 max-w-3xl sm:mt-16">
+      <h2 id="what-is">What DPI Actually Measures</h2>
+      <p>
+        DPI stands for dots per inch, and in mouse terms it means counts per inch of physical travel.
+        A 1600 DPI mouse reports 1600 counts for every inch your hand moves it, which is about 630
+        counts per centimetre. The cursor moves a matching number of screen pixels when pointer speed
+        sits at the default middle notch.
+      </p>
+      <p>
+        Manufacturers print a headline figure on the box, but that number comes from the sensor
+        spec and a firmware setting. The figure that matters is what your mouse reports to your
+        computer at the DPI step you actually use. This analyzer measures that second figure.
+      </p>
+
+      <h2 id="how-it-works">How the Analyzer Works</h2>
+      <ol>
+        <li>You set the distance you will move the mouse and the DPI your mouse is set to.</li>
+        <li>Clicking <strong>Start measuring</strong> locks the pointer inside the pad. The cursor disappears and the page starts counting horizontal movement.</li>
+        <li>You glide the mouse along a ruler for that distance. The marker on the ruler moves with your hand, and the live DPI figure climbs as counts come in.</li>
+        <li>Press <strong>Esc</strong>, or click, when you reach the end mark. The test divides counts by the distance in inches: for example, 3150 counts over 10 cm (3.937 in) reads about 800 DPI.</li>
+      </ol>
+      <p>
+        Pointer lock is what makes this work in a browser. Without it, the cursor would hit the edge
+        of the screen after a few centimetres. With it, the test follows a full sweep and keeps every
+        count, the same way a game does.
+      </p>
+
+      <h2 id="how-to-test">How to Get a Clean Reading</h2>
+      <ul>
+        <li><strong>Use a ruler or tape measure.</strong> Mark a start line and an end line on your mouse mat with a strip of paper or tape. Do not eyeball the distance.</li>
+        <li><strong>Set pointer speed to the middle notch.</strong> In Windows, open Settings, then Bluetooth &amp; devices, then Mouse. In macOS, open System Settings, then Mouse.</li>
+        <li><strong>Turn off Enhance pointer precision.</strong> It sits under Additional mouse settings in Windows. Leaving acceleration on stretches fast moves and pushes the DPI reading high.</li>
+        <li><strong>Move in one straight line.</strong> Swing your whole forearm from the elbow. Sideways wobble adds counts the test ignores, and it makes the sweep shorter than the ruler.</li>
+        <li><strong>Sweep three times.</strong> The recent sweeps list shows how close the runs sit. Two matching readings within 3% are worth more than a single perfect one.</li>
+      </ul>
+
+      <h2 id="reading">Reading the Result</h2>
+      <div class="not-prose my-6 overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full min-w-[32rem] border-collapse text-left text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-[0.6875rem] uppercase tracking-wide text-slate-500">
+              <th scope="col" class="px-4 py-3 font-semibold">Result badge</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Gap from your setting</th>
+              <th scope="col" class="px-4 py-3 font-semibold">What it usually means</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <th scope="row" class="px-4 py-3 font-medium text-emerald-700">Matched</th>
+              <td class="px-4 py-3 font-mono text-slate-600">Within 3%</td>
+              <td class="px-4 py-3 text-slate-600">Your mouse reports the DPI you set. Nothing to change.</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 font-medium text-amber-700">Close</th>
+              <td class="px-4 py-3 font-mono text-slate-600">3% to 8%</td>
+              <td class="px-4 py-3 text-slate-600">Usually hand error or a small ruler mistake. Repeat the sweep before changing settings.</td>
+            </tr>
+            <tr>
+              <th scope="row" class="px-4 py-3 font-medium text-red-700">Off</th>
+              <td class="px-4 py-3 font-mono text-slate-600">Over 8%</td>
+              <td class="px-4 py-3 text-slate-600">Check pointer speed, acceleration, the vendor app's DPI stage, and any in-mouse DPI button.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        A mouse that reads 790 DPI at an 800 setting is normal. Sensor tolerances, surface tracking,
+        and firmware smoothing move the figure by a percent or two, and that difference is far too
+        small to feel.
+      </p>
+
+      <h2 id="after">What to Do With Your Measured DPI</h2>
+      <p>
+        When you switch to a new DPI, your aim changes unless you adjust the game to match. The
+        <a href="/mouse-dpi-calculator">mouse DPI calculator</a> turns your old sensitivity into the
+        value for your new DPI, and the <a href="/sensitivity-converter">sensitivity converter</a>
+        moves a setting between games at the same turn distance.
+      </p>
+      <p>
+        If your mouse reads far from its setting, the cause is usually software. Open the vendor app
+        (G HUB, Synapse, iCUE, or SteelSeries Engine), confirm which DPI stage is active, then test
+        again. The <a href="/mouse-tester">mouse tester</a> checks the buttons and wheel next.
+      </p>
+    </article>
+  </div>
+
+  <FaqSection faqs={faqs} />
+  <RelatedTools current={path} />
+</Layout>

@@ -1,8 +1,15 @@
 ---
 import { navLinks, site } from '../config';
+import { tools } from '../data/tools';
 
 const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
-const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+const toolPaths = tools.map((tool) => tool.href).filter((href) => href !== '/');
+const isActive = (href: string) =>
+  href === '/'
+    ? pathname === '/'
+    : href === '/tools'
+      ? pathname === '/tools' || toolPaths.includes(pathname)
+      : pathname.startsWith(href);
 ---
 
 <header
@@ -28,7 +35,7 @@ const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.s
       <ul class="flex items-center gap-1">
         {
           navLinks.map((link) => (
-            <li>
+            <li class={link.wide ? 'hidden lg:block' : undefined}>
               <a
                 href={link.href}
                 aria-current={isActive(link.href) ? 'page' : undefined}

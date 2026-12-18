@@ -1,0 +1,420 @@
+---
+import { games } from '../../data/games';
+
+// DPI calculator. New sensitivity = old sensitivity x old DPI / new DPI.
+---
+
+<section id="tool" class="scroll-mt-24" aria-labelledby="calc-heading">
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-7">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        <h2 id="calc-heading" class="text-sm font-semibold text-ink">Live DPI calculator</h2>
+        <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-emerald-700">Updates as you type</span>
+      </div>
+      <p class="text-xs text-slate-500">Runs 100% in your browser · nothing is uploaded</p>
+    </div>
+
+    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
+      <!-- Inputs -->
+      <div class="flex flex-col gap-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <h3 class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Your setup</h3>
+
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="calc-old-dpi" class="block text-sm font-medium text-slate-700">Old DPI</label>
+              <input
+                id="calc-old-dpi"
+                type="number"
+                inputmode="numeric"
+                min="100"
+                max="40000"
+                step="50"
+                value="800"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base font-semibold text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              />
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                {
+                  [400, 800, 1600, 3200].map((v) => (
+                    <button
+                      type="button"
+                      data-target="calc-old-dpi"
+                      data-value={v}
+                      class="calc-preset rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[0.6875rem] font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      {v}
+                    </button>
+                  ))
+                }
+              </div>
+            </div>
+
+            <div>
+              <label for="calc-old-sens" class="block text-sm font-medium text-slate-700">Old in-game sensitivity</label>
+              <input
+                id="calc-old-sens"
+                type="number"
+                inputmode="decimal"
+                min="0.001"
+                step="0.01"
+                value="1"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base font-semibold text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              />
+              <p class="mt-2 text-[0.6875rem] leading-relaxed text-slate-500">The value that felt right at your old DPI.</p>
+            </div>
+
+            <div>
+              <label for="calc-new-dpi" class="block text-sm font-medium text-slate-700">New DPI</label>
+              <input
+                id="calc-new-dpi"
+                type="number"
+                inputmode="numeric"
+                min="100"
+                max="40000"
+                step="50"
+                value="1600"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base font-semibold text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              />
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                {
+                  [400, 800, 1600, 3200].map((v) => (
+                    <button
+                      type="button"
+                      data-target="calc-new-dpi"
+                      data-value={v}
+                      class="calc-preset rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[0.6875rem] font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      {v}
+                    </button>
+                  ))
+                }
+              </div>
+            </div>
+
+            <div>
+              <label for="calc-game" class="block text-sm font-medium text-slate-700">Game <span class="font-normal text-slate-400">(optional)</span></label>
+              <select
+                id="calc-game"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base font-medium text-ink shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+              >
+                <option value="">Not game-specific</option>
+                {games.map((g) => <option value={g.id} data-yaw={g.yaw} data-short={g.short}>{g.name}</option>)}
+              </select>
+              <p class="mt-2 text-[0.6875rem] leading-relaxed text-slate-500">Adds turn distance in cm per 360°.</p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4">
+            <button
+              id="calc-reset"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+            >
+              <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M4 10a6 6 0 101.8-4.3M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Reset
+            </button>
+            <p class="text-[0.6875rem] leading-relaxed text-slate-500">Reset puts back 800 DPI at 1.00, moving to 1600 DPI.</p>
+          </div>
+        </div>
+
+        <!-- Turn distance visual -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <h3 id="calc-bars-title" class="text-xs font-semibold text-slate-600">Turn distance · cm per 360°</h3>
+            <span class="text-[0.6875rem] text-slate-500">before vs after</span>
+          </div>
+
+          <div class="mt-4 space-y-4">
+            <div>
+              <div class="flex items-baseline justify-between gap-3 text-xs">
+                <span id="calc-before-label" class="font-medium text-slate-600">Before · 800 DPI</span>
+                <span id="calc-before-value" class="font-mono font-semibold text-ink">—</span>
+              </div>
+              <div class="mt-1.5 h-3 overflow-hidden rounded-full bg-slate-100">
+                <div id="calc-before-bar" class="h-full w-0 rounded-full bg-slate-400 transition-[width] duration-300 ease-out"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-baseline justify-between gap-3 text-xs">
+                <span id="calc-after-label" class="font-medium text-slate-600">After · 1600 DPI</span>
+                <span id="calc-after-value" class="font-mono font-semibold text-emerald-700">—</span>
+              </div>
+              <div class="mt-1.5 h-3 overflow-hidden rounded-full bg-slate-100">
+                <div id="calc-after-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-[width] duration-300 ease-out"></div>
+              </div>
+            </div>
+          </div>
+
+          <p id="calc-bars-note" class="mt-3.5 text-xs leading-relaxed text-slate-500">
+            Both bars match when the conversion is right: your hand travels the same distance for a full
+            turn.
+          </p>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="flex flex-col">
+        <div class="rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">New sensitivity</p>
+            <span id="calc-badge" class="rounded-full bg-emerald-50 px-2.5 py-1 text-[0.6875rem] font-semibold text-emerald-700">Same feel</span>
+          </div>
+          <div class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span id="calc-result" class="font-mono text-[2.75rem] font-semibold leading-none tracking-tight text-ink">0.50</span>
+            <button
+              id="calc-copy"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[0.6875rem] font-semibold text-slate-600 shadow-sm transition-colors hover:bg-slate-50 active:bg-slate-100"
+            >
+              <svg viewBox="0 0 16 16" fill="none" class="h-3 w-3" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4" /><path d="M10.5 5.5v-1a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4.5v5A1.5 1.5 0 004 11h1" stroke="currentColor" stroke-width="1.4" /></svg>
+              <span id="calc-copy-label">Copy</span>
+            </button>
+          </div>
+          <p id="calc-sub" class="mt-2 min-h-[2.5rem] text-xs leading-relaxed text-slate-500">
+            Set your game to 0.50 sensitivity at 1600 DPI. This keeps the same eDPI and turn distance as 1.00 at 800 DPI.
+          </p>
+
+          <div class="mt-4 rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+            <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">Formula</p>
+            <p id="calc-formula" class="mt-1 font-mono text-sm font-medium text-ink">1.00 × 800 ÷ 1600 = 0.50</p>
+          </div>
+
+          <dl class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Old eDPI</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="calc-old-edpi">800</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">New eDPI</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-emerald-700"><span id="calc-new-edpi">800</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Sensitivity change</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="calc-mult">× 0.50</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">cm / 360°</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="calc-cm360">—</span></dd>
+            </div>
+          </dl>
+
+          <p class="mt-4 text-[0.6875rem] leading-relaxed text-slate-500">
+            eDPI is DPI × in-game sensitivity. Enter the sensitivity exactly as the game shows it.
+          </p>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <h3 class="text-xs font-semibold text-slate-600">Worked example</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
+            You aim well at 800 DPI with 1.00 sensitivity and buy a mouse that feels smoother at 1600 DPI.
+            Double the DPI means half the sensitivity: 1.00 × 800 ÷ 1600 = 0.50. Your cursor still crosses
+            the same distance on screen for the same hand movement.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-paper-2 px-5 py-3.5 text-[0.6875rem] sm:px-7">
+      <span class="font-medium text-emerald-700">New sensitivity = old sensitivity × old DPI ÷ new DPI</span>
+      <span class="ml-auto text-slate-500">eDPI stays constant when you convert correctly</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  const oldDpiInput = document.getElementById('calc-old-dpi');
+  const oldSensInput = document.getElementById('calc-old-sens');
+  const newDpiInput = document.getElementById('calc-new-dpi');
+  const gameSelect = document.getElementById('calc-game');
+  const resetBtn = document.getElementById('calc-reset');
+  const copyBtn = document.getElementById('calc-copy');
+  const copyLabel = document.getElementById('calc-copy-label');
+
+  const resultEl = document.getElementById('calc-result');
+  const subEl = document.getElementById('calc-sub');
+  const badge = document.getElementById('calc-badge');
+  const formulaEl = document.getElementById('calc-formula');
+  const oldEdpiEl = document.getElementById('calc-old-edpi');
+  const newEdpiEl = document.getElementById('calc-new-edpi');
+  const multEl = document.getElementById('calc-mult');
+  const cm360El = document.getElementById('calc-cm360');
+
+  const barsTitle = document.getElementById('calc-bars-title');
+  const beforeLabel = document.getElementById('calc-before-label');
+  const afterLabel = document.getElementById('calc-after-label');
+  const beforeValue = document.getElementById('calc-before-value');
+  const afterValue = document.getElementById('calc-after-value');
+  const beforeBar = document.getElementById('calc-before-bar');
+  const afterBar = document.getElementById('calc-after-bar');
+  const barsNote = document.getElementById('calc-bars-note');
+
+  const presetBtns = [...document.querySelectorAll('.calc-preset')];
+
+  function formatSens(n) {
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    if (n >= 100) return n.toFixed(1);
+    const fixed = String(parseFloat(n.toFixed(4)));
+    if (!fixed.includes('.')) return n.toFixed(2);
+    const decimals = fixed.split('.')[1].length;
+    return decimals < 2 ? n.toFixed(2) : fixed;
+  }
+
+  function formatEdpi(n) {
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    return String(Math.round(n * 10) / 10);
+  }
+
+  function formatCm(n) {
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : n.toFixed(0)) + ' cm';
+  }
+
+  function currentGame() {
+    const opt = gameSelect.options[gameSelect.selectedIndex];
+    if (!opt || !opt.dataset.yaw) return null;
+    return { yaw: parseFloat(opt.dataset.yaw), short: opt.dataset.short || opt.textContent };
+  }
+
+  function getValues() {
+    const oldDpi = parseFloat(oldDpiInput.value);
+    const oldSens = parseFloat(oldSensInput.value);
+    const newDpi = parseFloat(newDpiInput.value);
+    const valid =
+      Number.isFinite(oldDpi) && oldDpi > 0 &&
+      Number.isFinite(oldSens) && oldSens > 0 &&
+      Number.isFinite(newDpi) && newDpi > 0;
+    return { oldDpi, oldSens, newDpi, valid };
+  }
+
+  function compute() {
+    const { oldDpi, oldSens, newDpi, valid } = getValues();
+    const game = currentGame();
+
+    if (!valid) {
+      resultEl.textContent = '—';
+      subEl.textContent = 'Enter a positive DPI and sensitivity in each box to see the converted value.';
+      badge.textContent = 'Waiting';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-slate-100 text-slate-500';
+      formulaEl.textContent = 'sensitivity × old DPI ÷ new DPI';
+      oldEdpiEl.textContent = '—';
+      newEdpiEl.textContent = '—';
+      multEl.textContent = '—';
+      cm360El.textContent = '—';
+      beforeValue.textContent = '—';
+      afterValue.textContent = '—';
+      beforeBar.style.width = '0%';
+      afterBar.style.width = '0%';
+      beforeLabel.textContent = 'Before';
+      afterLabel.textContent = 'After';
+      return;
+    }
+
+    const newSens = (oldSens * oldDpi) / newDpi;
+    const oldEdpi = oldDpi * oldSens;
+    const newEdpi = newDpi * newSens;
+    const mult = oldDpi / newDpi;
+    const sensText = formatSens(newSens);
+    const sameDpi = Math.abs(newDpi - oldDpi) < 0.01;
+
+    resultEl.textContent = sensText;
+    formulaEl.textContent = `${formatSens(oldSens)} × ${Math.round(oldDpi)} ÷ ${Math.round(newDpi)} = ${sensText}`;
+    oldEdpiEl.textContent = formatEdpi(oldEdpi);
+    newEdpiEl.textContent = formatEdpi(newEdpi);
+    multEl.textContent = '× ' + (mult >= 10 ? mult.toFixed(1) : mult.toFixed(2));
+
+    if (sameDpi) {
+      badge.textContent = 'Unchanged';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-slate-100 text-slate-600';
+      subEl.textContent = `Old and new DPI are both ${Math.round(newDpi)}, so your sensitivity stays at ${sensText}. Change one of the DPI values to see a conversion.`;
+    } else {
+      badge.textContent = 'Same feel';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-emerald-50 text-emerald-700';
+      subEl.textContent = `Set your game to ${sensText} sensitivity at ${Math.round(newDpi)} DPI. This keeps the same eDPI and turn distance as ${formatSens(oldSens)} at ${Math.round(oldDpi)} DPI.`;
+    }
+
+    if (game) {
+      const beforeCm = 360 / (oldDpi * oldSens * game.yaw);
+      const afterCm = 360 / (newDpi * newSens * game.yaw);
+      const max = Math.max(beforeCm, afterCm, 1);
+      cm360El.textContent = formatCm(afterCm);
+      barsTitle.textContent = `Turn distance · cm per 360° (${game.short})`;
+      beforeLabel.textContent = `Before · ${Math.round(oldDpi)} DPI at ${formatSens(oldSens)}`;
+      afterLabel.textContent = `After · ${Math.round(newDpi)} DPI at ${sensText}`;
+      beforeValue.textContent = formatCm(beforeCm);
+      afterValue.textContent = formatCm(afterCm);
+      beforeBar.style.width = Math.max(3, (beforeCm / max) * 100) + '%';
+      afterBar.style.width = Math.max(3, (afterCm / max) * 100) + '%';
+      barsNote.textContent = sameDpi
+        ? 'DPI is unchanged, so the turn distance stays put. Change the new DPI to see the bars rebalance.'
+        : `Both bars match at ${formatCm(afterCm)} per full turn. That is the ${game.short} sensitivity that keeps your aim feel.`;
+    } else {
+      const max = Math.max(oldEdpi, newEdpi, 1);
+      cm360El.textContent = 'Pick a game';
+      barsTitle.textContent = 'Effective speed · eDPI (DPI × sensitivity)';
+      beforeLabel.textContent = `Before · ${Math.round(oldDpi)} DPI at ${formatSens(oldSens)}`;
+      afterLabel.textContent = `After · ${Math.round(newDpi)} DPI at ${sensText}`;
+      beforeValue.textContent = formatEdpi(oldEdpi) + ' eDPI';
+      afterValue.textContent = formatEdpi(newEdpi) + ' eDPI';
+      beforeBar.style.width = Math.max(3, (oldEdpi / max) * 100) + '%';
+      afterBar.style.width = Math.max(3, (newEdpi / max) * 100) + '%';
+      barsNote.textContent =
+        'Both bars match because eDPI stays the same. Pick a game above to see the distance in centimetres per 360° turn.';
+    }
+  }
+
+  function syncPresets() {
+    presetBtns.forEach((btn) => {
+      const input = document.getElementById(btn.dataset.target);
+      const on = input && Math.abs(parseFloat(input.value) - parseFloat(btn.dataset.value)) < 0.5;
+      btn.className =
+        'calc-preset rounded-md border px-2 py-1 font-mono text-[0.6875rem] font-medium transition-colors ' +
+        (on
+          ? 'border-emerald-500 bg-emerald-600 text-white'
+          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700');
+    });
+  }
+
+  function onInput() {
+    syncPresets();
+    compute();
+    copyLabel.textContent = 'Copy';
+  }
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.target);
+      if (!input) return;
+      input.value = btn.dataset.value;
+      onInput();
+    });
+  });
+
+  [oldDpiInput, oldSensInput, newDpiInput].forEach((input) => input.addEventListener('input', onInput));
+  gameSelect.addEventListener('change', onInput);
+
+  resetBtn.addEventListener('click', () => {
+    oldDpiInput.value = '800';
+    oldSensInput.value = '1';
+    newDpiInput.value = '1600';
+    gameSelect.value = '';
+    onInput();
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const text = resultEl.textContent || '';
+    if (!text || text === '—') return;
+    try {
+      await navigator.clipboard.writeText(text);
+      copyLabel.textContent = 'Copied';
+    } catch {
+      copyLabel.textContent = 'Press Ctrl+C';
+    }
+    setTimeout(() => (copyLabel.textContent = 'Copy'), 1600);
+  });
+
+  syncPresets();
+  compute();
+</script>

@@ -1,0 +1,443 @@
+---
+// Mouse tester. Reads every mouse button (0-4), the wheel, click rate, and double-click gaps.
+---
+
+<section id="tool" class="scroll-mt-24" aria-labelledby="tester-heading">
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-7">
+      <div class="flex items-center gap-2.5">
+        <span id="mt-dot" class="inline-flex h-2 w-2 rounded-full bg-slate-400"></span>
+        <h2 id="tester-heading" class="text-sm font-semibold text-ink">Live mouse tester</h2>
+        <span id="mt-status" class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Waiting</span>
+      </div>
+      <p class="text-xs text-slate-500">Runs 100% in your browser · nothing is uploaded</p>
+    </div>
+
+    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
+      <!-- Pad with mouse diagram -->
+      <div class="flex flex-col">
+        <div
+          id="mt-pad"
+          class="relative isolate flex min-h-[420px] flex-1 cursor-default select-none flex-col items-center justify-center overflow-hidden rounded-xl bg-slate-900 px-6 py-8 text-center outline-none ring-emerald-400/60 transition-[box-shadow] duration-200 focus-visible:ring-4 sm:min-h-[460px]"
+          style="background-image: radial-gradient(circle at 1px 1px, rgba(148,163,184,0.22) 1px, transparent 0); background-size: 22px 22px;"
+          tabindex="0"
+          aria-label="Mouse test pad. Press each mouse button while the pointer is over this area."
+        >
+          <div id="mt-glow" class="pointer-events-none absolute inset-0 z-0 bg-emerald-400/10 opacity-0 transition-opacity duration-150"></div>
+
+          <svg
+            id="mt-mouse"
+            class="mouse-svg relative z-10 h-[250px] w-auto drop-shadow-[0_18px_24px_rgba(0,0,0,0.4)] sm:h-[270px]"
+            viewBox="0 0 200 310"
+            role="img"
+            aria-label="Diagram of a mouse whose buttons light up as you press them"
+          >
+            <!-- Body -->
+            <rect x="56" y="12" width="88" height="274" rx="44" fill="rgba(255,255,255,0.045)" stroke="#475569" stroke-width="2" />
+            <!-- Left button -->
+            <path data-btn="0" d="M100 15 A42 42 0 0 0 58 57 V91 Q58 105 72 105 H100 Z" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+            <!-- Right button -->
+            <path data-btn="2" d="M100 15 A42 42 0 0 1 142 57 V91 Q142 105 128 105 H100 Z" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+            <!-- Button seams -->
+            <path d="M100 15V105M58 105H142" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" />
+            <!-- Wheel -->
+            <g id="mt-wheel">
+              <rect x="91" y="40" width="18" height="40" rx="9" fill="#0f172a" stroke="#64748b" stroke-width="2" />
+              <path class="wheel-lines" d="M95.5 51h9M95.5 56h9M95.5 61h9" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+            </g>
+            <!-- Decorative DPI button -->
+            <rect x="91" y="124" width="18" height="8" rx="4" fill="rgba(255,255,255,0.08)" stroke="#475569" stroke-width="1.5" />
+            <!-- Side buttons -->
+            <rect data-btn="3" x="35" y="124" width="23" height="28" rx="7" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+            <rect data-btn="4" x="35" y="158" width="23" height="22" rx="7" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+            <text x="29" y="142" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="600">Back</text>
+            <text x="29" y="173" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="600">Fwd</text>
+            <!-- Palm accent -->
+            <path d="M84 256h32" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3" stroke-linecap="round" />
+          </svg>
+
+          <p class="relative z-10 mt-4 text-lg font-semibold text-white">Press every button on your mouse</p>
+          <p class="relative z-10 mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-400">
+            Left, right, middle click, both side buttons, and the wheel. Each one lights up on the
+            diagram above and gets ticked off on the right.
+          </p>
+          <p id="mt-last" class="relative z-10 mt-4 hidden rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-xs text-emerald-300"></p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="max-w-md text-xs leading-relaxed text-slate-500">
+            Right-click and the browser's back/forward shortcuts are suppressed inside the pad, so side
+            buttons land in the test instead of leaving the page.
+          </p>
+          <button
+            id="mt-reset"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+              <path d="M4 10a6 6 0 101.8-4.3M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="flex flex-col">
+        <div class="rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Buttons responding</p>
+            <span id="mt-badge" class="rounded-full bg-slate-100 px-2.5 py-1 text-[0.6875rem] font-semibold text-slate-500">Not started</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="mt-found" class="font-mono text-[2.75rem] font-semibold leading-none tracking-tight text-ink">0</span>
+            <span class="text-lg font-medium text-slate-400">/ 5</span>
+          </div>
+          <p id="mt-sub" class="mt-2 min-h-[2.5rem] text-xs leading-relaxed text-slate-500">
+            Put the pointer over the dark pad and press each mouse button once. Side buttons count too.
+          </p>
+
+          <ul id="mt-list" class="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white px-3.5">
+            {
+              [
+                { label: 'Left click', hint: 'Button 0' },
+                { label: 'Middle click', hint: 'Press the wheel down' },
+                { label: 'Right click', hint: 'Button 2' },
+                { label: 'Back side button', hint: 'Rear thumb button' },
+                { label: 'Forward side button', hint: 'Front thumb button' },
+              ].map((b, i) => (
+                <li data-bitem={i} class="flex items-center justify-between gap-3 py-2.5">
+                  <span class="flex items-center gap-2.5">
+                    <span
+                      data-bcheck={i}
+                      class="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-transparent transition-colors"
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" class="h-3 w-3" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </span>
+                    <span class="block">
+                      <span data-blabel={i} class="block text-sm font-medium text-slate-600">{b.label}</span>
+                      <span class="block text-[0.6875rem] text-slate-400">{b.hint}</span>
+                    </span>
+                  </span>
+                  <span data-bstate={i} class="shrink-0 font-mono text-[0.6875rem] font-medium text-slate-400">Not yet</span>
+                </li>
+              ))
+            }
+          </ul>
+
+          <dl class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Clicks / sec</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="mt-cps">0.0</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Best CPS</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="mt-maxcps">0.0</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Total presses</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="mt-total">0</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Wheel up / down</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="mt-wup">0</span><span class="mx-1 text-slate-300">/</span><span id="mt-wdown">0</span></dd>
+            </div>
+          </dl>
+
+          <div class="mt-4 rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">Double-click check</p>
+              <span id="mt-dbl-badge" class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-500">0 found</span>
+            </div>
+            <p id="mt-dbl" class="mt-1 text-xs leading-relaxed text-slate-600">Click the left button twice. Gaps under 80 ms are flagged as a double-click.</p>
+            <p id="mt-gap" class="mt-1 font-mono text-[0.6875rem] text-slate-500">Last gap: —</p>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <h3 class="text-xs font-semibold text-slate-600">A button not showing up?</h3>
+          <ul class="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-500">
+            <li>Some side buttons need the vendor app (G HUB, Synapse, iCUE) to send mouse buttons instead of keyboard keys.</li>
+            <li>Try another USB port, and skip hubs or extension cables.</li>
+            <li>A switch that needs several hard presses before it registers is worn and on its way out.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-paper-2 px-5 py-3.5 text-[0.6875rem] sm:px-7">
+      <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Button registered</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-amber-700"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Double-click under 80 ms</span>
+      <span class="ml-auto text-slate-500">5 buttons · wheel · click rate · double-click gaps</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .mouse-svg [data-btn] {
+    transition: fill 90ms ease, stroke 90ms ease;
+  }
+  .mouse-svg [data-btn][data-active='true'] {
+    fill: #10b981;
+    stroke: #6ee7b7;
+  }
+  .mouse-svg [data-wheel] .wheel-lines {
+    transition: stroke 120ms ease, filter 120ms ease;
+  }
+  .mouse-svg [data-wheel][data-dir='up'] .wheel-lines,
+  .mouse-svg [data-wheel][data-dir='down'] .wheel-lines {
+    stroke: #6ee7b7;
+    filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.9));
+  }
+  .mouse-svg [data-wheel][data-dir='up'] rect,
+  .mouse-svg [data-wheel][data-dir='down'] rect {
+    stroke: #34d399;
+  }
+</style>
+
+<script>
+  const pad = document.getElementById('mt-pad');
+  const svg = document.getElementById('mt-mouse');
+  const wheel = document.getElementById('mt-wheel');
+  const glow = document.getElementById('mt-glow');
+  const lastEl = document.getElementById('mt-last');
+  const dot = document.getElementById('mt-dot');
+  const statusPill = document.getElementById('mt-status');
+  const badge = document.getElementById('mt-badge');
+  const foundEl = document.getElementById('mt-found');
+  const subEl = document.getElementById('mt-sub');
+  const cpsEl = document.getElementById('mt-cps');
+  const maxCpsEl = document.getElementById('mt-maxcps');
+  const totalEl = document.getElementById('mt-total');
+  const wUpEl = document.getElementById('mt-wup');
+  const wDownEl = document.getElementById('mt-wdown');
+  const dblBadge = document.getElementById('mt-dbl-badge');
+  const dblEl = document.getElementById('mt-dbl');
+  const gapEl = document.getElementById('mt-gap');
+  const resetBtn = document.getElementById('mt-reset');
+
+  const NAMES = ['Left button', 'Middle button', 'Right button', 'Back side button', 'Forward side button'];
+  const SHORT = ['Left', 'Middle', 'Right', 'Back', 'Forward'];
+  const TOTAL_BUTTONS = 5;
+
+  /** @type {boolean[]} */ let held = Array(TOTAL_BUTTONS).fill(false);
+  /** @type {boolean[]} */ let seen = Array(TOTAL_BUTTONS).fill(false);
+  /** @type {number[]} */ let counts = Array(TOTAL_BUTTONS).fill(0);
+  /** @type {number[]} */ let leftTimes = [];
+  let totalPresses = 0;
+  let wheelUp = 0;
+  let wheelDown = 0;
+  let maxCps = 0;
+  let doubleCount = 0;
+  let lastLeftDown = 0;
+  let wheelTimer = 0;
+
+  const foundCount = () => seen.filter(Boolean).length;
+
+  function setStatus(tone) {
+    const found = foundCount();
+    if (tone === 'all') {
+      statusPill.textContent = 'All buttons found';
+      statusPill.className = 'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide bg-emerald-50 text-emerald-700';
+      dot.className = 'inline-flex h-2 w-2 rounded-full bg-emerald-500';
+    } else if (totalPresses > 0) {
+      statusPill.textContent = 'Testing';
+      statusPill.className = 'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide bg-emerald-50 text-emerald-700';
+      dot.className = 'inline-flex h-2 w-2 rounded-full bg-emerald-500';
+    } else {
+      statusPill.textContent = 'Waiting';
+      statusPill.className = 'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide bg-slate-100 text-slate-500';
+      dot.className = 'inline-flex h-2 w-2 rounded-full bg-slate-400';
+    }
+    if (tone === 'all' || found === TOTAL_BUTTONS) {
+      statusPill.textContent = 'All buttons found';
+      badge.textContent = 'All found';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-emerald-50 text-emerald-700';
+    } else if (totalPresses > 0) {
+      badge.textContent = found + ' of 5 found';
+      badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold bg-amber-50 text-amber-700';
+    } else {
+      badge.textContent = 'Not started';
+      badge.className = 'rounded-full bg-slate-100 px-2.5 py-1 text-[0.6875rem] font-semibold text-slate-500';
+    }
+  }
+
+  function paintLit(button) {
+    svg.querySelectorAll(`[data-btn="${button}"]`).forEach((el) => {
+      if (held[button]) el.setAttribute('data-active', 'true');
+      else el.removeAttribute('data-active');
+    });
+  }
+
+  function paintList() {
+    for (let i = 0; i < TOTAL_BUTTONS; i++) {
+      const check = document.querySelector(`[data-bcheck="${i}"]`);
+      const label = document.querySelector(`[data-blabel="${i}"]`);
+      const state = document.querySelector(`[data-bstate="${i}"]`);
+      if (seen[i]) {
+        check.className = 'grid h-5 w-5 shrink-0 place-items-center rounded-full border border-emerald-500 bg-emerald-500 text-white transition-colors';
+        label.className = 'block text-sm font-medium text-ink';
+        state.textContent = held[i] ? 'Held' : counts[i] + '×';
+        state.className = 'shrink-0 font-mono text-[0.6875rem] font-semibold ' + (held[i] ? 'text-emerald-700' : 'text-emerald-600');
+      } else {
+        check.className = 'grid h-5 w-5 shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-transparent transition-colors';
+        label.className = 'block text-sm font-medium text-slate-600';
+        state.textContent = 'Not yet';
+        state.className = 'shrink-0 font-mono text-[0.6875rem] font-medium text-slate-400';
+      }
+    }
+  }
+
+  function updateGlow() {
+    glow.style.opacity = held.some(Boolean) ? '1' : '0';
+  }
+
+  function updateSub() {
+    const found = foundCount();
+    if (totalPresses === 0) {
+      subEl.textContent = 'Put the pointer over the dark pad and press each mouse button once. Side buttons count too.';
+    } else if (found === TOTAL_BUTTONS) {
+      subEl.textContent = 'Every button on the list responded. Roll the wheel both ways and try the double-click check next.';
+    } else {
+      const missing = [];
+      for (let i = 0; i < TOTAL_BUTTONS; i++) if (!seen[i]) missing.push(SHORT[i].toLowerCase());
+      subEl.textContent = `${found} of 5 buttons responded. Still waiting on: ${missing.join(', ')}.`;
+    }
+  }
+
+  function lastEvent(text) {
+    lastEl.textContent = text;
+    lastEl.classList.remove('hidden');
+  }
+
+  function onDown(button) {
+    if (button < 0 || button >= TOTAL_BUTTONS) return;
+    if (held[button]) return;
+    held[button] = true;
+    seen[button] = true;
+    counts[button]++;
+    totalPresses++;
+    foundEl.textContent = String(foundCount());
+
+    const now = performance.now();
+    if (button === 0) {
+      leftTimes = leftTimes.filter((t) => now - t <= 1000);
+      leftTimes.push(now);
+      const cps = leftTimes.length;
+      if (cps > maxCps) maxCps = cps;
+      cpsEl.textContent = cps.toFixed(1);
+      maxCpsEl.textContent = maxCps.toFixed(1);
+
+      if (lastLeftDown) {
+        const gap = now - lastLeftDown;
+        gapEl.textContent = 'Last gap: ' + Math.round(gap) + ' ms';
+        if (gap < 80) {
+          doubleCount++;
+          dblBadge.textContent = doubleCount + (doubleCount === 1 ? ' found' : ' found');
+          dblBadge.className = 'rounded-full bg-amber-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-700';
+          dblEl.textContent = `Double-click detected: ${Math.round(gap)} ms between left clicks.`;
+        } else {
+          dblEl.textContent = 'Clean single click. Press twice quickly to test the double-click gap.';
+        }
+      }
+      lastLeftDown = now;
+    }
+
+    totalEl.textContent = String(totalPresses);
+    paintLit(button);
+    paintList();
+    updateGlow();
+    updateSub();
+    setStatus(foundCount() === TOTAL_BUTTONS ? 'all' : 'testing');
+    lastEvent(NAMES[button] + ' · press');
+  }
+
+  function onUp(button) {
+    if (button < 0 || button >= TOTAL_BUTTONS) return;
+    if (!held[button]) return;
+    held[button] = false;
+    paintLit(button);
+    paintList();
+    updateGlow();
+    if (button !== 0) lastEvent(NAMES[button] + ' · release');
+  }
+
+  function onWheel(event) {
+    event.preventDefault();
+    let dy = event.deltaY;
+    if (event.deltaMode === 1) dy *= 16;
+    else if (event.deltaMode === 2) dy *= 100;
+    if (!dy) return;
+    if (dy < 0) wheelUp++;
+    else wheelDown++;
+    wUpEl.textContent = String(wheelUp);
+    wDownEl.textContent = String(wheelDown);
+    wheel.setAttribute('data-dir', dy < 0 ? 'up' : 'down');
+    lastEvent('Wheel · ' + (dy < 0 ? 'up' : 'down') + ' ' + Math.abs(Math.round(dy)));
+    window.clearTimeout(wheelTimer);
+    wheelTimer = window.setTimeout(() => wheel.removeAttribute('data-dir'), 200);
+  }
+
+  // Pointer events give the button number for all five mouse buttons.
+  pad.addEventListener('pointerdown', (event) => {
+    pad.focus({ preventScroll: true });
+    onDown(event.button);
+  });
+
+  window.addEventListener('pointerup', (event) => onUp(event.button));
+  window.addEventListener('pointercancel', () => {
+    for (let i = 0; i < TOTAL_BUTTONS; i++) if (held[i]) onUp(i);
+  });
+  window.addEventListener('blur', () => {
+    for (let i = 0; i < TOTAL_BUTTONS; i++) if (held[i]) onUp(i);
+  });
+
+  // Block the context menu and browser back/forward shortcuts inside the pad.
+  ['mousedown', 'mouseup', 'auxclick', 'contextmenu', 'dragstart'].forEach((type) => {
+    pad.addEventListener(type, (event) => event.preventDefault());
+  });
+  pad.addEventListener('wheel', onWheel, { passive: false });
+
+  window.setInterval(() => {
+    const now = performance.now();
+    leftTimes = leftTimes.filter((t) => now - t <= 1000);
+    cpsEl.textContent = leftTimes.length.toFixed(1);
+  }, 100);
+
+  resetBtn.addEventListener('click', () => {
+    for (let i = 0; i < TOTAL_BUTTONS; i++) {
+      held[i] = false;
+      seen[i] = false;
+      counts[i] = 0;
+    }
+    leftTimes = [];
+    totalPresses = 0;
+    wheelUp = 0;
+    wheelDown = 0;
+    maxCps = 0;
+    doubleCount = 0;
+    lastLeftDown = 0;
+
+    foundEl.textContent = '0';
+    cpsEl.textContent = '0.0';
+    maxCpsEl.textContent = '0.0';
+    totalEl.textContent = '0';
+    wUpEl.textContent = '0';
+    wDownEl.textContent = '0';
+    dblBadge.textContent = '0 found';
+    dblBadge.className = 'rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-500';
+    dblEl.textContent = 'Click the left button twice. Gaps under 80 ms are flagged as a double-click.';
+    gapEl.textContent = 'Last gap: —';
+    lastEl.classList.add('hidden');
+    lastEl.textContent = '';
+    wheel.removeAttribute('data-dir');
+    svg.querySelectorAll('[data-btn]').forEach((el) => el.removeAttribute('data-active'));
+    paintList();
+    updateGlow();
+    updateSub();
+    setStatus('waiting');
+  });
+
+  updateSub();
+  setStatus('waiting');
+</script>

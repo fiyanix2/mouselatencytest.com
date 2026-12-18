@@ -1,0 +1,373 @@
+---
+// Polling rate test. Samples pointer movement intervals locally in the browser.
+const steps = [125, 250, 500, 1000, 2000, 4000, 8000];
+---
+
+<section id="tool" class="scroll-mt-24" aria-labelledby="polling-heading">
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pad">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-7">
+      <div class="flex items-center gap-2.5">
+        <span class="relative flex h-2 w-2">
+          <span id="poll-dot-ping" class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-0"></span>
+          <span id="poll-dot" class="relative inline-flex h-2 w-2 rounded-full bg-slate-400"></span>
+        </span>
+        <h2 id="polling-heading" class="text-sm font-semibold text-ink">Live polling rate test</h2>
+        <span id="poll-status" class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Waiting</span>
+      </div>
+      <p class="text-xs text-slate-500">Runs 100% in your browser · nothing is uploaded</p>
+    </div>
+
+    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
+      <!-- Movement pad -->
+      <div class="flex flex-col">
+        <div
+          id="poll-pad"
+          class="relative isolate flex min-h-[300px] flex-1 cursor-crosshair select-none flex-col items-center justify-center overflow-hidden rounded-xl bg-slate-900 text-center outline-none ring-emerald-400/60 transition-[box-shadow] duration-200 focus-visible:ring-4 sm:min-h-[340px]"
+          style="background-image: radial-gradient(circle at 1px 1px, rgba(148,163,184,0.22) 1px, transparent 0); background-size: 22px 22px;"
+          tabindex="0"
+          aria-label="Polling rate pad. Move the mouse inside this area in steady circles."
+        >
+          <div id="poll-idle" class="relative z-10 px-6">
+            <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/5 ring-1 ring-white/10">
+              <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7 text-emerald-400" aria-hidden="true">
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+                <path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </span>
+            <p class="mt-4 text-lg font-semibold text-white">Move your mouse in circles here</p>
+            <p class="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-400">
+              Polling rate is read from the gaps between pointer reports. Keep moving across the pad
+              for two seconds.
+            </p>
+          </div>
+
+          <div id="poll-active" class="relative z-10 hidden px-6">
+            <span class="relative mx-auto grid h-20 w-20 place-items-center">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/20"></span>
+              <span class="relative grid h-14 w-14 place-items-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/40">
+                <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7 text-emerald-300" aria-hidden="true">
+                  <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </span>
+            </span>
+            <p class="mt-4 text-lg font-semibold text-white">Sampling. Keep moving in steady circles</p>
+            <p class="mt-1.5 font-mono text-xs text-emerald-300"><span id="poll-samples-pad">0</span> intervals collected</p>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs leading-relaxed text-slate-500">
+            A physical mouse on a desktop or laptop gives the useful reading. Fast, steady movement
+            works best.
+          </p>
+          <button
+            id="poll-reset"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-slate-400 active:bg-slate-100"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+              <path d="M4 10a6 6 0 101.8-4.3M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="flex flex-col">
+        <div class="rounded-xl border border-slate-200 bg-paper-2 p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Estimated polling rate</p>
+            <span id="poll-badge" class="invisible rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold">—</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="poll-rate" class="font-mono text-[2.75rem] font-semibold leading-none tracking-tight text-ink">—</span>
+            <span class="text-sm font-medium text-slate-500">Hz</span>
+          </div>
+          <p id="poll-sub" class="mt-2 min-h-[1.25rem] text-xs leading-relaxed text-slate-500">
+            Move the cursor inside the pad to start sampling.
+          </p>
+
+          <dl class="mt-5 grid grid-cols-2 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Measured median</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="poll-raw">—</span><span class="ml-0.5 text-xs font-medium text-slate-500">Hz</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Report interval</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="poll-interval">—</span><span class="ml-0.5 text-xs font-medium text-slate-500">ms</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Stability</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="poll-stability">—</span><span class="ml-0.5 text-xs font-medium text-slate-500">%</span></dd>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-3">
+              <dt class="text-[0.6875rem] font-medium uppercase tracking-wide text-slate-500">Samples</dt>
+              <dd class="mt-0.5 font-mono text-xl font-semibold text-ink"><span id="poll-count">0</span></dd>
+            </div>
+          </dl>
+
+          <div class="mt-5">
+            <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-slate-500">Standard rates</p>
+            <ol id="poll-scale" class="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-7 lg:grid-cols-4 xl:grid-cols-7">
+              {
+                steps.map((hz) => (
+                  <li
+                    data-hz={hz}
+                    class="poll-step rounded-md border border-slate-200 bg-white px-1.5 py-1.5 text-center font-mono text-[0.6875rem] font-medium text-slate-500 transition-colors"
+                  >
+                    {hz}
+                  </li>
+                ))
+              }
+            </ol>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-slate-600">Report intervals</h3>
+            <span class="text-[0.6875rem] text-slate-500">last 48 · ms</span>
+          </div>
+          <canvas id="poll-chart" height="88" class="mt-2 block h-[88px] w-full" role="img" aria-label="Bar chart of your most recent mouse report intervals"></canvas>
+          <p id="poll-chart-empty" class="mt-2 text-center text-xs text-slate-500">Your intervals will appear here once you move the mouse.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 bg-paper-2 px-5 py-3.5 text-[0.6875rem] sm:px-7">
+      <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Steady 85%+</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-amber-700"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Fair 60–85%</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-red-700"><span class="h-2 w-2 rounded-full bg-red-600"></span>Noisy under 60%</span>
+      <span class="ml-auto text-slate-500">125 Hz = 8 ms per report · 1000 Hz = 1 ms · 8000 Hz = 0.125 ms</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .poll-step.is-on {
+    border-color: var(--color-emerald-500);
+    background-color: var(--color-emerald-600);
+    color: #ffffff;
+  }
+</style>
+
+<script>
+  const pad = document.getElementById('poll-pad');
+  const idle = document.getElementById('poll-idle');
+  const active = document.getElementById('poll-active');
+  const dot = document.getElementById('poll-dot');
+  const dotPing = document.getElementById('poll-dot-ping');
+  const statusPill = document.getElementById('poll-status');
+  const rateEl = document.getElementById('poll-rate');
+  const rawEl = document.getElementById('poll-raw');
+  const intervalEl = document.getElementById('poll-interval');
+  const stabilityEl = document.getElementById('poll-stability');
+  const countEl = document.getElementById('poll-count');
+  const samplesPad = document.getElementById('poll-samples-pad');
+  const badge = document.getElementById('poll-badge');
+  const sub = document.getElementById('poll-sub');
+  const scale = document.getElementById('poll-scale');
+  const resetBtn = document.getElementById('poll-reset');
+  const canvas = document.getElementById('poll-chart');
+  const chartEmpty = document.getElementById('poll-chart-empty');
+
+  /** @type {number[]} */
+  let samples = [];
+  let lastTs = 0;
+  let sampling = false;
+  let dirty = false;
+  const STEPS = [125, 250, 500, 1000, 2000, 4000, 8000];
+  const CHART_COUNT = 48;
+
+  const median = (arr) => {
+    const s = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  };
+
+  function snapRate(hz) {
+    if (!Number.isFinite(hz) || hz < 90) return null;
+    let best = STEPS[0];
+    let bestDist = Infinity;
+    for (const step of STEPS) {
+      const dist = Math.abs(Math.log(hz / step));
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = step;
+      }
+    }
+    return best;
+  }
+
+  function setSampling(on) {
+    if (sampling === on) return;
+    sampling = on;
+    idle.classList.toggle('hidden', on);
+    active.classList.toggle('hidden', !on);
+    dot.className = 'relative inline-flex h-2 w-2 rounded-full ' + (on ? 'bg-emerald-500' : 'bg-slate-400');
+    dotPing.classList.toggle('opacity-60', on);
+    dotPing.classList.toggle('opacity-0', !on);
+    dotPing.classList.toggle('animate-ping', on);
+    statusPill.textContent = on ? 'Sampling' : 'Waiting';
+    statusPill.className =
+      'rounded-full px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide ' +
+      (on ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500');
+  }
+
+  function paintBadge(score) {
+    const tone =
+      score >= 85
+        ? { label: 'Steady', cls: 'bg-emerald-50 text-emerald-700' }
+        : score >= 60
+          ? { label: 'Fair', cls: 'bg-amber-50 text-amber-700' }
+          : { label: 'Noisy', cls: 'bg-red-50 text-red-700' };
+    badge.textContent = tone.label;
+    badge.className = 'rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold ' + tone.cls;
+  }
+
+  function render() {
+    dirty = false;
+    if (!samples.length) return;
+    const med = median(samples);
+    const rawHz = 1000 / med;
+    const snapped = snapRate(rawHz);
+    const min = Math.min(...samples);
+    const max = Math.max(...samples);
+    const steady = (samples.filter((d) => Math.abs(d - med) <= med * 0.25).length / samples.length) * 100;
+
+    const ready = samples.length >= 8 && Number.isFinite(rawHz);
+    rateEl.textContent = ready && snapped ? String(snapped) : '—';
+    rawEl.textContent = ready ? String(Math.round(rawHz)) : '—';
+    intervalEl.textContent = ready ? (med < 1 ? med.toFixed(2) : med.toFixed(1)) : '—';
+    stabilityEl.textContent = ready ? String(Math.round(steady)) : '—';
+    countEl.textContent = String(samples.length);
+    samplesPad.textContent = String(samples.length);
+
+    if (ready) {
+      sub.textContent =
+        'Nearest standard rate to your ' + Math.round(rawHz) + ' Hz median. Intervals range from ' +
+        min.toFixed(2) + ' to ' + max.toFixed(2) + ' ms.';
+      paintBadge(steady);
+      badge.classList.remove('invisible');
+    } else {
+      sub.textContent = 'Keep moving for a moment. A few more report intervals are needed.';
+    }
+
+    scale.querySelectorAll('.poll-step').forEach((el) => {
+      el.classList.toggle('is-on', ready && Number(el.dataset.hz) === snapped);
+    });
+    drawChart(med);
+  }
+
+  function drawChart(med) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth;
+    const cssH = 88;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const data = samples.slice(-CHART_COUNT);
+    chartEmpty.hidden = data.length > 0;
+    if (!data.length) return;
+
+    const topPad = 8;
+    const bottomPad = 6;
+    const usableH = cssH - topPad - bottomPad;
+    const maxVal = Math.max(...data, med * 1.6);
+    const gap = 3;
+    const barW = Math.max(2, (cssW - gap * (CHART_COUNT - 1)) / CHART_COUNT);
+    const offset = cssW - (barW + gap) * data.length + gap;
+
+    if (Number.isFinite(med) && med > 0) {
+      const y = topPad + (usableH - Math.min(1, med / maxVal) * usableH);
+      ctx.strokeStyle = 'rgba(100,116,139,0.35)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(cssW, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    data.forEach((value, i) => {
+      const h = Math.max(2, (value / maxVal) * usableH);
+      const x = offset + i * (barW + gap);
+      const y = topPad + (usableH - h);
+      const off = med > 0 && Math.abs(value - med) > med * 0.25;
+      ctx.fillStyle = off ? '#f59e0b' : '#10b981';
+      ctx.globalAlpha = i === data.length - 1 ? 1 : 0.72;
+      ctx.beginPath();
+      const r = Math.min(2, barW / 2, h / 2);
+      if (ctx.roundRect) ctx.roundRect(x, y, barW, h, [r, r, 0, 0]);
+      else ctx.rect(x, y, barW, h);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function onMove(event) {
+    const list =
+      typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : [];
+    const events = list && list.length ? list : [event];
+    for (const ev of events) {
+      const ts = ev.timeStamp;
+      if (!lastTs) {
+        lastTs = ts;
+        continue;
+      }
+      const dt = ts - lastTs;
+      lastTs = ts;
+      if (dt > 0.05 && dt < 40) {
+        samples.push(dt);
+        if (samples.length > 400) samples.shift();
+        dirty = true;
+        setSampling(true);
+      }
+    }
+    if (dirty && !rafPending) scheduleRender();
+  }
+
+  let rafPending = false;
+  function scheduleRender() {
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      if (dirty) render();
+    });
+  }
+
+  function reset() {
+    samples = [];
+    lastTs = 0;
+    dirty = false;
+    setSampling(false);
+    rateEl.textContent = '—';
+    rawEl.textContent = '—';
+    intervalEl.textContent = '—';
+    stabilityEl.textContent = '—';
+    countEl.textContent = '0';
+    samplesPad.textContent = '0';
+    sub.textContent = 'Move the cursor inside the pad to start sampling.';
+    badge.classList.add('invisible');
+    scale.querySelectorAll('.poll-step').forEach((el) => el.classList.remove('is-on'));
+    chartEmpty.hidden = false;
+    drawChart(0);
+  }
+
+  pad.addEventListener('pointermove', onMove, { passive: true });
+  pad.addEventListener('pointerleave', () => {
+    lastTs = 0;
+  });
+  pad.addEventListener('pointerdown', () => pad.focus({ preventScroll: true }));
+  resetBtn.addEventListener('click', reset);
+  window.addEventListener('resize', () => {
+    if (samples.length) drawChart(median(samples));
+  });
+  drawChart(0);
+</script>
